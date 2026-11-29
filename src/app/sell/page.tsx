@@ -1,14 +1,14 @@
 "use client";
 
-import { BadgeCheck, Camera, ChevronDown, KeyRound, Lightbulb, MessageCircle, Sprout } from "lucide-react";
-import Link from "next/link";
+import { BadgeCheck, Camera, ChevronDown, KeyRound, MessageCircle, Sprout } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { AdvisorCard } from "@/components/advisor-card";
 import { QuickList } from "@/components/quick-list";
 import { useStore } from "@/components/store-provider";
-import { DAY_FULL, PageHeader, Thumb, naira, timeLeft, units } from "@/components/ui";
+import { PageHeader, Thumb, naira, timeLeft, units } from "@/components/ui";
 import { WhatsAppSim } from "@/components/whatsapp-sim";
-import type { SkuForecast } from "@/lib/analytics";
-import type { BatchView, SpoilageOutcome } from "@/lib/types";
+import { ROUTE_LABEL } from "@/lib/catalog";
+import type { BatchView, RecoveryRoute, SpoilageOutcome } from "@/lib/types";
 
 /** One status signal per batch: the most urgent thing the seller needs to know. */
 function statusOf(b: BatchView): { label: string; cls: string } {
@@ -20,10 +20,13 @@ function statusOf(b: BatchView): { label: string; cls: string } {
 
 const OUTCOMES: [SpoilageOutcome, string][] = [
   ["fed_to_animals", "🐖 Fed to animals"],
-  ["composted", "🪱 Composted"],
+  ["composted", "🌱 Composted"],
   ["donated", "🤝 Donated"],
   ["binned", "🗑 Thrown away"],
 ];
+
+/** The outcome a seller most likely used, given the route they chose, goes first. */
+const preferred = (r?: RecoveryRoute): SpoilageOutcome => (r === "compost" ? "composted" : r === "none" ? "donated" : "fed_to_animals");
 
 export default function SellPage() {
   const { snap, act, toast, me } = useStore();
@@ -31,18 +34,6 @@ export default function SellPage() {
   const [mode, setMode] = useState<"chat" | "photo">("chat");
   const [code, setCode] = useState("");
   const [handQty, setHandQty] = useState("");
-  const [insight, setInsight] = useState<SkuForecast | null>(null);
-
-  useEffect(() => {
-    setInsight(null);
-    if (!supplierId) return;
-    fetch(`/api/analytics`)
-      .then((r) => r.json())
-      .then((j: { forecasts?: SkuForecast[] }) => {
-        const best = (j.forecasts ?? []).filter((f) => f.insight).sort((a, b) => b.insight!.savingsMonthly - a.insight!.savingsMonthly)[0];
-        setInsight(best ?? null);
-      });
-  }, [supplierId]);
 
   const supplier = snap?.suppliers.find((s) => s.id === supplierId);
   const [welcome, setWelcome] = useState(false);
@@ -113,17 +104,7 @@ export default function SellPage() {
         )}
       </div>
 
-      {insight?.insight && (
-        <Link href="/insights" className="flex items-center gap-3 rounded-2xl bg-leaf-soft border border-leaf/15 p-3.5 hover:bg-leaf-soft/70">
-          <span className="size-9 shrink-0 rounded-full bg-leaf text-white grid place-items-center">
-            <Lightbulb size={17} />
-          </span>
-          <span className="min-w-0 text-sm leading-snug">
-            <b className="text-leaf-dark">Make {insight.insight.cutPct}% less on {DAY_FULL[insight.insight.day]}</b>
-            <span className="text-ink/80"> and save about {naira(insight.insight.savingsMonthly)} a month.</span>
-          </span>
-        </Link>
-      )}
+      <AdvisorCard key={supplierId} compact />
 
       <div className="grid grid-cols-1 gap-6 items-start [grid-template-areas:'urgent'_'list'_'live'] lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:[grid-template-areas:'list_urgent'_'list_live']">
         {/* ---------- List surplus ---------- */}
@@ -192,7 +173,7 @@ export default function SellPage() {
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2 mt-3">
-                {OUTCOMES.map(([k, l]) => (
+                {[...OUTCOMES].sort(([x], [y]) => Number(y === preferred(b.recovery)) - Number(x === preferred(b.recovery))).map(([k, l]) => (
                   <button key={k} onClick={() => act("logSpoilage", { batchId: b.id, outcome: k })} className="btn-ghost !justify-start !px-3">
                     {l}
                   </button>
@@ -224,6 +205,7 @@ export default function SellPage() {
                           <span className="num">
                             {b.qtyRemaining} of {units(b.qty, b.unit)} left
                           </span>
+                          {b.recovery && b.recovery !== "any" && b.status !== "tier2" && <span className="chip bg-plum-soft text-plum font-normal">If unsold: {ROUTE_LABEL[b.recovery].toLowerCase()}</span>}
                           {b.status === "tier2" && farms > 0 && (
                             <span className="inline-flex items-center gap-1 text-plum">
                               <Sprout size={12} /> {farms} farm{farms > 1 ? "s" : ""}

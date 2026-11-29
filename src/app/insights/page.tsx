@@ -4,9 +4,12 @@ import { ChevronDown, Download, Lightbulb } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ComposedChart, Legend, Line, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { AdvisorCard } from "@/components/advisor-card";
+import { DemandPanel } from "@/components/demand-panel";
 import { useStore } from "@/components/store-provider";
 import { DAY_FULL, KpiCard, PageHeader, PersonaSelect, naira } from "@/components/ui";
-import type { Kpi, SkuForecast, WeeklyRow } from "@/lib/analytics";
+import type { Kpi, RecoveryBreakdown, SkuForecast, WeeklyRow } from "@/lib/analytics";
+import type { DemandInsights } from "@/lib/demand";
 
 interface Analytics {
   now: number;
@@ -16,6 +19,8 @@ interface Analytics {
   outcomes: { name: string; kg: number }[];
   categories: { name: string; kg: number; emoji: string }[];
   forecasts: SkuForecast[];
+  demand: DemandInsights;
+  recovery: RecoveryBreakdown;
 }
 
 // Validated categorical trio (light surface): Tier 1, Tier 2, landfill.
@@ -78,6 +83,8 @@ export default function InsightsPage() {
         }
       />
 
+      {(me?.role === "seller" || (isAdmin && supplier !== "all")) && <AdvisorCard supplierId={isAdmin ? supplier : undefined} key={supplier} />}
+
       {!data ? (
         <div className="text-muted">Loading…</div>
       ) : !data.hasHistory && !isAdmin ? (
@@ -91,7 +98,9 @@ export default function InsightsPage() {
             List today&apos;s surplus
           </Link>
         </div>
-      ) : (
+      ) : null}
+      {data && !data.hasHistory && !isAdmin && <DemandPanel d={data.demand} />}
+      {!data || (!data.hasHistory && !isAdmin) ? null : (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {["kg", "ngn", "co2", "sell"].map((key) => {
@@ -100,7 +109,9 @@ export default function InsightsPage() {
             })}
           </div>
 
-          {tips[0] && (
+          <DemandPanel d={data.demand} />
+
+          {isAdmin && supplier === "all" && tips[0] && (
             <div className="rounded-2xl bg-leaf text-white p-4 sm:p-5 flex gap-3.5">
               <span className="size-10 shrink-0 rounded-full bg-white/15 grid place-items-center">
                 <Lightbulb size={19} />
@@ -158,8 +169,8 @@ export default function InsightsPage() {
                       {firstFuture && <ReferenceArea x1={firstFuture} x2={lastFuture} fill="#e3a13a" fillOpacity={0.1} label={{ value: "Next 7 days", position: "insideTopRight", fill: "#8a5a12", fontSize: 11 }} />}
                       <Tooltip contentStyle={tip} />
                       <Legend wrapperStyle={{ fontSize: 12 }} />
-                      <Bar dataKey="actual" name="Unsold" fill={C.t1} radius={[4, 4, 0, 0]} barSize={10} />
-                      <Line dataKey="predicted" name="Predicted" stroke={C.pred} strokeWidth={2} dot={{ r: 2.5 }} />
+                      <Bar isAnimationActive={false} dataKey="actual" name="Unsold" fill={C.t1} radius={[4, 4, 0, 0]} barSize={10} />
+                      <Line isAnimationActive={false} dataKey="predicted" name="Predicted" stroke={C.pred} strokeWidth={2} dot={{ r: 2.5 }} />
                     </ComposedChart>
                   </ResponsiveContainer>
                 </div>
@@ -178,14 +189,14 @@ export default function InsightsPage() {
 
               <section className="card p-4 sm:p-5 min-w-0">
                 <h2 className="font-display text-lg leading-tight">Plan for the week</h2>
-                <p className="text-sm text-muted">Average unsold by day, and how much to make.</p>
+                <p className="text-sm text-muted">Average unsold by day, and how much to make next week.</p>
                 <div className="h-36 mt-3">
                   <ResponsiveContainer>
                     <BarChart data={f.dow} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                       <XAxis dataKey="day" tick={axis} tickLine={false} axisLine={{ stroke: C.grid }} />
                       <YAxis tick={axis} tickLine={false} axisLine={false} width={30} />
                       <Tooltip cursor={{ fill: "#f4efe4" }} contentStyle={tip} />
-                      <Bar dataKey="surplus" name="Avg unsold" radius={[4, 4, 0, 0]} fill={C.t1} barSize={18} />
+                      <Bar isAnimationActive={false} dataKey="surplus" name="Avg unsold" radius={[4, 4, 0, 0]} fill={C.t1} barSize={18} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -199,12 +210,14 @@ export default function InsightsPage() {
                   </thead>
                   <tbody>
                     {f.dow.map((d) => {
-                      const cut = f.insight && d.day === f.insight.day ? f.insight.cutUnits : 0;
+                      // Same rule as Tomorrow's plan: make the usual amount minus ~70% of the forecast leftover for that day.
+                      const next = f.series.find((p) => p.future && p.label.startsWith(d.day));
+                      const cut = next ? Math.round(next.predicted * 0.7) : 0;
                       return (
-                        <tr key={d.day} className={`border-t border-line/70 ${cut ? "text-leaf font-semibold" : ""}`}>
+                        <tr key={d.day} className={`border-t border-line/70 ${cut >= 3 ? "text-leaf font-semibold" : ""}`}>
                           <td className="py-1">{d.day}</td>
                           <td className="py-1 text-right num">{d.produced}</td>
-                          <td className="py-1 text-right num">{cut ? `${d.produced - cut} ↓` : d.produced}</td>
+                          <td className="py-1 text-right num">{cut >= 3 ? `${d.produced - cut} ↓` : d.produced}</td>
                         </tr>
                       );
                     })}
@@ -216,25 +229,7 @@ export default function InsightsPage() {
             <div className="card p-8 text-center text-sm text-muted">No production history for this seller yet. Forecasts start after 2 weeks of logged batches.</div>
           )}
 
-          <section className="card p-4 sm:p-5">
-            <h2 className="font-display text-lg leading-tight">Where unsold food went</h2>
-            <p className="text-sm text-muted">Kilograms per week. People first, then animals and compost. Landfill last.</p>
-            <div className="h-60 mt-3">
-              <ResponsiveContainer>
-                <BarChart data={data.weekly} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke={C.grid} />
-                  <XAxis dataKey="week" tick={axis} tickLine={false} axisLine={{ stroke: C.grid }} />
-                  <YAxis tick={axis} tickLine={false} axisLine={false} width={48} />
-                  <Tooltip cursor={{ fill: "#f4efe4" }} contentStyle={tip} />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="tier1" name="Sold to people" stackId="a" fill={C.t1} stroke="#fffdf8" strokeWidth={2} />
-                  <Bar dataKey="tier2" name="Animals & compost" stackId="a" fill={C.t2} stroke="#fffdf8" strokeWidth={2} />
-                  <Bar dataKey="binned" name="Thrown away" stackId="a" fill={C.bin} stroke="#fffdf8" strokeWidth={2} radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <WeeklyDelta weekly={data.weekly} />
-          </section>
+          <RecoverySection data={data} />
 
           <details className="group card p-4 sm:p-5">
             <summary className="cursor-pointer list-none flex items-center justify-between gap-3">
@@ -298,5 +293,79 @@ function WeeklyDelta({ weekly }: { weekly: WeeklyRow[] }) {
     <p className="text-sm mt-3">
       Food thrown away fell from <b className="num">{Math.round(first * 100)}%</b> to <b className="num">{Math.round(last * 100)}%</b> of what was left over, <b className="text-leaf num">{Math.round(drop * 100)}% less</b> in four weeks.
     </p>
+  );
+}
+
+function RecoverySection({ data }: { data: Analytics }) {
+  const r = data.recovery;
+  const parts = [
+    { key: "people", label: "Eaten by people", sub: "sold or donated", kg: r.people.kg, pct: r.people.pct, color: C.t1 },
+    { key: "recovered", label: "Recovered", sub: "animal feed & compost", kg: r.recovered.kg, pct: r.recovered.pct, color: C.t2 },
+    { key: "binned", label: "Thrown away", sub: "landfill", kg: r.binned.kg, pct: r.binned.pct, color: C.bin },
+  ];
+  return (
+    <section className="card p-4 sm:p-6">
+      <h2 className="font-display text-xl leading-tight">Where unsold food went</h2>
+      <p className="text-sm text-muted">People first, then animals and compost. Food recovered is counted apart from food sold.</p>
+
+      <div className="mt-4 flex h-3 rounded-full overflow-hidden gap-[2px] bg-paper" role="img" aria-label={parts.map((p) => `${p.label} ${Math.round(p.pct * 100)}%`).join(", ")}>
+        {parts.map((p) => (p.pct > 0 ? <div key={p.key} style={{ width: `${p.pct * 100}%`, background: p.color }} className="first:rounded-l-full last:rounded-r-full" /> : null))}
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {parts.map((p) => (
+          <div key={p.key} className="min-w-0">
+            <div className="flex items-center gap-1.5 text-xs text-muted min-w-0">
+              <span className="size-2.5 rounded-sm shrink-0" style={{ background: p.color }} />
+              <span className="truncate">{p.label}</span>
+            </div>
+            <div className="num font-display text-lg sm:text-2xl leading-tight">{Math.round(p.pct * 100)}%</div>
+            <div className="text-[11px] text-muted leading-snug">
+              <span className="num">{p.kg.toLocaleString()} kg</span>
+              <span className="hidden sm:inline"> · {p.sub}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="h-56 mt-5">
+        <ResponsiveContainer>
+          <BarChart data={data.weekly} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke={C.grid} />
+            <XAxis dataKey="week" tick={axis} tickLine={false} axisLine={{ stroke: C.grid }} />
+            <YAxis tick={axis} tickLine={false} axisLine={false} width={48} />
+            <Tooltip cursor={{ fill: "#f4efe4" }} contentStyle={tip} formatter={(v) => `${Number(v).toLocaleString()} kg`} />
+            <Legend wrapperStyle={{ fontSize: 12 }} />
+            <Bar isAnimationActive={false} dataKey="tier1" name="Eaten by people" stackId="a" fill={C.t1} stroke="#fffdf8" strokeWidth={2} />
+            <Bar isAnimationActive={false} dataKey="tier2" name="Feed & compost" stackId="a" fill={C.t2} stroke="#fffdf8" strokeWidth={2} />
+            <Bar isAnimationActive={false} dataKey="binned" name="Thrown away" stackId="a" fill={C.bin} stroke="#fffdf8" strokeWidth={2} radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <WeeklyDelta weekly={data.weekly} />
+
+      <div className="mt-5">
+        <div className="hidden sm:grid grid-cols-[1.4fr_repeat(4,1fr)] gap-2 text-[11px] text-muted pb-2">
+          <span>Recovery route</span>
+          <span className="text-right">Total</span>
+          <span className="text-right">Confirmed by receiver</span>
+          <span className="text-right">Reported by seller</span>
+          <span className="text-right">Earned</span>
+        </div>
+        <ul className="divide-y divide-line/70 border-t border-line/70">
+          {r.routes.map((x) => (
+            <li key={x.key} className="py-2.5 text-sm grid grid-cols-[1fr_auto] sm:grid-cols-[1.4fr_repeat(4,1fr)] gap-x-2 gap-y-0.5">
+              <span className="font-medium sm:font-normal">{x.label}</span>
+              <span className="text-right num">{x.kg.toLocaleString()} kg</span>
+              <span className="sm:text-right num text-leaf text-xs sm:text-sm col-span-2 sm:col-span-1">
+                {x.confirmedKg.toLocaleString()} kg<span className="sm:hidden text-muted"> confirmed · {x.reportedKg.toLocaleString()} kg reported{x.ngn ? ` · ${naira(x.ngn)} earned` : ""}</span>
+              </span>
+              <span className="hidden sm:block text-right num text-muted">{x.reportedKg.toLocaleString()} kg</span>
+              <span className="hidden sm:block text-right num">{x.ngn ? naira(x.ngn) : "—"}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="text-[11px] text-muted mt-2">Confirmed: the farm or processor collected it with a pickup code. Reported: the seller logged it after closing.</p>
+    </section>
   );
 }

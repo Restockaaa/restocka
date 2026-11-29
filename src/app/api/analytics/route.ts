@@ -1,4 +1,5 @@
 import { computeKpis, forecastSku } from "@/lib/analytics";
+import { computeDemand } from "@/lib/demand";
 import { AuthError, requireUser } from "@/lib/auth";
 import { withState } from "@/lib/persist";
 import { db, now } from "@/lib/store";
@@ -21,7 +22,7 @@ function get(req: Request): Response {
       const [sid, sku] = k.split("|");
       return forecastSku(s.production, sid, sku, t);
     });
-    return Response.json({ now: t, supplierId, ...computeKpis(events, t, 28), forecasts, hasHistory: events.length > 0 });
+    return Response.json({ now: t, supplierId, ...computeKpis(events, t, 28), forecasts, demand: computeDemand(s, supplierId, t), hasHistory: events.length > 0 });
   } catch (e) {
     if (e instanceof AuthError) return Response.json({ error: e.message }, { status: e.status });
     throw e;

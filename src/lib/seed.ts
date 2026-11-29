@@ -1,5 +1,6 @@
 import { CATEGORIES, ZONES } from "./catalog";
-import type { Batch, BatchEvent, Buyer, CategoryKey, DbState, ProductionRecord, Reservation, Supplier, User } from "./types";
+import { canonical } from "./demand";
+import type { Batch, BatchEvent, Buyer, CategoryKey, DbState, DemandSignal, ProductionRecord, Reservation, Supplier, User } from "./types";
 
 function rng(seed: number) {
   return () => {
@@ -88,7 +89,9 @@ export function buildSeed(now = Date.now()): DbState {
     const base = { batchId, supplierId: p.supplierId, category: s.category };
     events.push({ id: eid++, ...base, type: "listed", qty: p.surplus, kg: p.surplus * s.unitKg, valueNgn: p.surplus * surplusPrice, tier: 1, at: listedAt });
     if (t1) events.push({ id: eid++, ...base, type: "collected", qty: t1, kg: t1 * s.unitKg, valueNgn: t1 * surplusPrice, tier: 1, at: listedAt + 2 * H });
-    if (t2) events.push({ id: eid++, ...base, type: "fed_to_animals", qty: t2, kg: t2 * s.unitKg, valueNgn: Math.round(t2 * s.unitKg * r.tier2PricePerKg), tier: 2, at: listedAt + 4 * H });
+    // Most Tier-2 food is collected by a farm with a pickup code (confirmed); some is composted and logged by the seller.
+    if (t2 && rand() < 0.75) events.push({ id: eid++, ...base, type: "fed_to_animals", qty: t2, kg: t2 * s.unitKg, valueNgn: Math.round(t2 * s.unitKg * r.tier2PricePerKg), tier: 2, actor: "buy-emeka", at: listedAt + 4 * H });
+    else if (t2) events.push({ id: eid++, ...base, type: "composted", qty: t2, kg: t2 * s.unitKg, valueNgn: 0, tier: 2, actor: rand() < 0.5 ? "buy-bsf" : undefined, at: listedAt + 4 * H });
     if (binned) events.push({ id: eid++, ...base, type: "binned", qty: binned, kg: binned * s.unitKg, valueNgn: 0, tier: 1, at: listedAt + 5 * H });
   }
 
@@ -187,9 +190,65 @@ export function buildSeed(now = Date.now()): DbState {
       { id: "so-bsf", buyerId: "buy-bsf", categories: ["bread", "pastry", "tomato", "vegetables", "fruit", "prepared_meal"], maxKgPerWeek: 500, maxDistanceKm: 30, acceptsMeat: true, active: true },
     ],
     production,
+    signals: seedSignals(now, [...batches, ...pastBatches], rand),
     nextEventId: eid,
     log: [{ at: now, text: `Demo seeded with 9 live batches, 28 days of history and ${DEMO_USERS.length} demo accounts.`, kind: "info" }],
   };
+}
+
+/**
+ * Sample buyer activity for the last 14 days, so Demand Insights has something to show before the
+ * pilot runs. Every sample signal has an actor starting with "seed:", and the interface labels it.
+ */
+function seedSignals(now: number, batches: Batch[], rand: () => number): DemandSignal[] {
+  const out: DemandSignal[] = [];
+  let n = 0;
+  const at = (daysAgo: number) => now - daysAgo * D - Math.floor(rand() * 10 * H) - H;
+  const where = (zone: string) => ({ zone, lat: ZONES[zone].lat + (rand() - 0.5) * 0.012, lng: ZONES[zone].lng + (rand() - 0.5) * 0.012 });
+  const pick = <T,>(xs: T[]) => xs[Math.floor(rand() * xs.length)];
+  // [what people type, zones they search from, searches per day, results found]
+  const searches: [string[], string[], number, number][] = [
+    [["tomatoes", "tomato", "soft tomatoes"], ["Akoka", "Yaba", "Mile 12", "Surulere"], 3.2, 2],
+    [["bread", "agege bread", "agege"], ["Akoka", "Yaba", "Surulere", "Ikeja"], 3.5, 3],
+    [["jollof", "jollof rice", "food"], ["Akoka", "Yaba"], 2.4, 1],
+    [["pepper", "tatashe", "rodo"], ["Mile 12", "Ikeja", "Yaba"], 1.6, 1],
+    [["banana", "bananas"], ["Ikeja", "Agege"], 0.8, 1],
+    [["yoghurt"], ["Ikeja", "Yaba"], 0.6, 1],
+    // Searched for, nothing listed:
+    [["plantain", "dodo", "ripe plantain"], ["Mile 12", "Ikeja", "Agege"], 2.1, 0],
+    [["onions", "onion"], ["Mile 12", "Ikeja"], 1.3, 0],
+    [["puff puff", "puff-puff", "puff"], ["Yaba", "Akoka", "Surulere"], 1.8, 0],
+    [["moi moi", "moin moin"], ["Akoka", "Yaba"], 1.4, 0],
+    [["fried rice"], ["Akoka", "Yaba", "Surulere"], 0.9, 0],
+    [["eggs", "crate of eggs"], ["Ikeja", "Agege"], 1.2, 0],
+    [["ugwu", "ugu"], ["Akoka", "Surulere"], 0.5, 0],
+  ];
+  for (let d = 13; d >= 0; d--) {
+    const growth = 0.75 + (13 - d) * 0.035; // the pilot is growing
+    for (const [texts, zones, perDay, found] of searches) {
+      const k = Math.round(perDay * growth * (0.6 + rand() * 0.8));
+      for (let i = 0; i < k; i++) {
+        const c = canonical(pick(texts))!;
+        out.push({ id: `sig-seed-${n}`, kind: "search", term: c.term, category: c.category, results: found ? found + Math.floor(rand() * 2) : 0, ...where(pick(zones)), actor: `seed:${Math.floor(rand() * 220)}`, at: at(d) });
+        n++;
+      }
+    }
+    // Deals opened. Bread and sardine rolls get looked at a lot; sardine rolls convert poorly.
+    const viewed: [string, number][] = [["b-bread-yaba", 3], ["b-rolls-yaba", 2.6], ["b-tomato-bisi", 2], ["b-jollof", 2.2], ["b-tatashe", 1], ["b-banana", 0.8], ["b-yoghurt", 0.6]];
+    for (const [id, perDay] of viewed) {
+      const b = batches.find((x) => x.id === id);
+      if (!b) continue;
+      const sup = SUPPLIERS.find((x) => x.id === b.supplierId)!;
+      const k = Math.round(perDay * growth * (0.6 + rand() * 0.8));
+      for (let i = 0; i < k; i++) {
+        const c = canonical(b.item)!;
+        const zone = pick(Object.keys(ZONES).filter((z2) => z2 !== "Ikorodu" && (z2 === sup.zone || rand() < 0.35)));
+        out.push({ id: `sig-seed-${n}`, kind: "view", term: c.term, category: b.category, batchId: b.id, supplierId: b.supplierId, ...where(zone), actor: `seed:${Math.floor(rand() * 220)}`, at: at(d) });
+        n++;
+      }
+    }
+  }
+  return out.filter((x) => x.at < now).sort((a, b) => a.at - b.at);
 }
 
 /**

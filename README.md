@@ -31,7 +31,7 @@ Everyone signs in with a **phone number and a 6-digit code** (PRD §7: phone-ver
 
 ## Data and hosting
 
-- **Database: Supabase Postgres.** With `DATABASE_URL` or `POSTGRES_URL` set, all data (accounts, sessions, sellers, listings, orders, the event ledger) is stored in the tables from `supabase/migrations/0001_restocka.sql`. Without one, the app runs in memory, which is fine for local development.
+- **Database: Supabase Postgres.** With `DATABASE_URL` or `POSTGRES_URL` set, all data (accounts, sessions, sellers, listings, orders, the event ledger) is stored in the tables from `supabase/migrations/`. New migrations run automatically on the next server start (recorded in `restocka_migrations`), so a deploy is enough. Without one, the app runs in memory, which is fine for local development.
 - **How it stays correct on many servers** (`src/lib/persist.ts`): each request checks a version number, reloads if another server changed something, runs the logic, and saves only the rows that changed. Writes hold a Postgres advisory lock inside a transaction. Tested with two servers and 20 simultaneous reservations on a 4-item batch: exactly 4 succeed.
 - **Row-level security is on with no policies,** so Supabase's public API keys can't read or change these tables. Only the app's server, using the database connection string, can.
 - **Hosting: Vercel** at **https://userestocka.vercel.app** (project `restocka`), functions in London (`lhr1`, set in `vercel.json`) to sit next to the database.
@@ -48,10 +48,23 @@ Environment variables: `POSTGRES_URL` (from Supabase), `RESTOCKA_DEMO=1` (demo m
 
 | Page | Persona | PRD features |
 |---|---|---|
-| `/sell` | Mama Bisi (trader), Tunde (bakery) | WhatsApp listing bot (FR-401), Quick list + photo grading (FR-101a), smart markdown (FR-102a), safety rules (§7), pickup-code verification with partial pickup (FR-206), spoilage logging (FR-106), forecast insight banner |
+| `/sell` | Mama Bisi (trader), Tunde (bakery) | Tomorrow's plan, WhatsApp listing bot (FR-401), Quick list + photo grading (FR-101a), recovery route choice, smart markdown (FR-102a), safety rules (§7), pickup-code verification with partial pickup (FR-206), spoilage logging (FR-106) |
+| `/market` searches | Aisha, signed-out visitors | Feed Demand Insights (searches and deals opened) |
 | `/market` | Aisha (student buyer) | List and map views, distance sort and filters (FR-201a), pay-to-reserve with a 15-minute hold (FR-203a, simulated), pickup codes shown only to the buyer, impact counter |
 | `/farm` | Emeka (pig farm), poultry, BSF compost | Tier-2 standing orders (FR-202a), auto-offer at the cutoff, hard block on meat for pig farms (African swine fever), weekly kg caps |
-| `/insights` | Tunde, Ngozi | KPIs with formula and data window (FR-301a), 7-day surplus forecast with backtest MAPE (FR-305), day-of-week insight with ₦ saving, kg diverted by outcome, ESG CSV export |
+| `/insights` | Tunde, Ngozi | Tomorrow's plan (AI advisor), Demand Insights, KPIs with formula and data window (FR-301a), 7-day surplus forecast with backtest MAPE (FR-305), recovery pathway breakdown, ESG CSV export |
+
+### Tomorrow's plan (AI advisor)
+
+`src/lib/advisor.ts` computes the facts for one seller: tomorrow's expected leftovers per product from the forecast, what buyers within 8 km searched for and couldn't find, how their food sold last week. It then asks Claude (`claude-opus-5-5`, structured output) to write the plan and the evening WhatsApp message in English and Nigerian Pidgin. Claude is told to use only numbers from the facts. Plans are cached per seller for 6 hours. Without `ANTHROPIC_API_KEY`, or if the call fails, the same facts are worded by fixed templates ("Smart rules"). Shown on `/sell` (compact) and `/insights`; the WhatsApp message is a preview until a messaging provider is connected.
+
+### Demand Insights
+
+The market records two buyer signals in `demand_signals`: searches (with how many live deals matched) and deals opened. Only buyers and signed-out visitors count, duplicates within 30 minutes are ignored, and nothing personal is stored (a buyer id or random visitor id, the area, the product). Signals older than 28 days are deleted. `src/lib/demand.ts` maps what people type to products ("dodo" → Plantain), then shows each seller the most-wanted products near them, what was searched for but not found, their own deals opened vs orders, and what they could list. Seeded sample activity is labelled in the interface.
+
+### Alternative recovery pathway
+
+When listing, a seller chooses what happens if people don't buy in time: farms or compost (default), animal feed only, compost only, or "I'll handle it" (stays on sale to people until closing). Tier-2 offers respect the route. Insights report food eaten by people separately from food recovered as feed or compost, and split each route into kg confirmed by the receiver (pickup code) vs reported by the seller.
 
 **Navigation:** Sell · Buy · Farms · Insights. On phones these sit in a bottom tab bar.
 
@@ -63,7 +76,7 @@ Environment variables: `POSTGRES_URL` (from Supabase), `RESTOCKA_DEMO=1` (demo m
 2. **Sell → Quick list:** tap "sample: soft" to grade a tomato photo. Watch the price drop.
 3. **Buy** (second window or phone): reserve, pay, get the code. Back on **Sell**, the buyer appears under "Buyers coming to collect"; enter the code to confirm.
 4. **Farms:** open Demo and move the clock 1h twice. Unsold bread and tomatoes are offered to Emeka; sardine rolls are blocked for the pig farm and go to compost.
-5. **Insights:** "Make 8% less bread on Mondays, save ≈ ₦143,540/month", plus kg diverted and ₦ recovered.
+5. **Insights:** log in as Tunde. Tomorrow's plan ("make 531 Agege bread, not 605"), tap **See the WhatsApp message** and switch to Pidgin. Below it, What buyers want: puff-puff searched for 15 times nearby, nobody had it.
 
 ## Architecture
 
@@ -80,4 +93,6 @@ Environment variables: `POSTGRES_URL` (from Supabase), `RESTOCKA_DEMO=1` (demo m
 - No SMS is sent yet; in demo mode the sign-in code is shown on screen.
 - Pickup codes are stored in plain text in the demo store. The SQL schema stores a hash.
 - CO₂e factors in `src/lib/catalog.ts` are placeholders. Replace them with a cited source before publishing impact numbers.
+- The AI advisor needs `ANTHROPIC_API_KEY` on Vercel to use Claude; without it the plan uses fixed wording. WhatsApp delivery needs a messaging provider.
+- Demand Insights shows seeded sample searches until real buyers use the pilot.
 - Seed data is synthetic. Replace prices and volumes with your field-interview numbers.

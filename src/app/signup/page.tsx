@@ -29,7 +29,7 @@ const FARM_KINDS: { value: FarmKind; label: string }[] = [
   { value: "pig_farm", label: "🐖 Pig farm" },
   { value: "poultry_farm", label: "🐔 Poultry farm" },
   { value: "fish_farm", label: "🐟 Fish farm" },
-  { value: "compost", label: "🪱 Compost / black soldier fly" },
+  { value: "compost", label: "🌱 Compost / black soldier fly" },
 ];
 
 const FARM_CATS: CategoryKey[] = ["bread", "pastry", "tomato", "vegetables", "fruit", "prepared_meal"];

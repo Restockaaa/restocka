@@ -2,7 +2,7 @@
 
 import { BadgeCheck, ChevronRight, CreditCard, Landmark, List, Loader2, Map as MapIcon, Minus, Phone, Plus, Search, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { LagosMap } from "@/components/lagos-map";
 import { useStore } from "@/components/store-provider";
 import { PageHeader, Sheet, Thumb, clock, naira, timeLeft, units } from "@/components/ui";
@@ -21,6 +21,25 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: "ending", label: "Ending soonest" },
   { value: "discount", label: "Biggest discount" },
 ];
+
+/** A random id kept in this browser, so repeat searches aren't double-counted. Not linked to a person. */
+function visitorId() {
+  try {
+    let v = localStorage.getItem("rs_visitor");
+    if (!v) {
+      v = Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => b.toString(36).padStart(2, "0")).join("").slice(0, 16);
+      localStorage.setItem("rs_visitor", v);
+    }
+    return v;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Demand signals for sellers' Demand Insights. Fire-and-forget; never blocks the page. */
+function track(body: { kind: "search" | "view"; text?: string; batchId?: string; results?: number }) {
+  fetch("/api/track", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, visitor: visitorId() }), keepalive: true }).catch(() => {});
+}
 
 function urgency(d: Deal) {
   if (d.status === "critical") return "bg-tomato-soft text-tomato";
@@ -65,6 +84,16 @@ export default function MarketPage() {
         .sort((a, b) => (sort === "near" ? a.km - b.km : sort === "ending" ? a.hoursLeft - b.hoursLeft : b.discountPct - a.discountPct)),
     [all, cat, sort, q, maxKm],
   );
+
+  // Record a search once the buyer stops typing. Results ignore the category chip, so "nothing found" means nothing nearby.
+  const term = q.trim();
+  const found = useMemo(() => all.filter((b) => b.km <= maxKm && (b.item + b.supplier.name).toLowerCase().includes(term.toLowerCase())).length, [all, maxKm, term]);
+  const tracksDemand = !user || user.role === "buyer";
+  useEffect(() => {
+    if (!tracksDemand || term.length < 3) return;
+    const id = setTimeout(() => track({ kind: "search", text: term, results: found }), 1200);
+    return () => clearTimeout(id);
+  }, [term, found, tracksDemand]);
 
   const mine = buyerId ? (snap?.reservations ?? []).filter((r) => r.buyerId === buyerId) : [];
   const active = mine.filter((r) => r.status === "paid" || r.status === "pending_payment");
@@ -137,13 +166,22 @@ export default function MarketPage() {
       {deals.length === 0 ? (
         <div className="card p-10 text-center">
           <div className="text-3xl">🧺</div>
-          <div className="font-medium mt-2">No deals match</div>
-          <p className="text-sm text-muted">Try another category or a wider distance.</p>
+          <div className="font-medium mt-2">{term ? `No ${term} near you right now` : "No deals match"}</div>
+          <p className="text-sm text-muted">{term ? "We've told sellers nearby that people are looking for it." : "Try another category or a wider distance."}</p>
         </div>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {(view === "map" && selected ? deals.filter((d) => d.id === selected) : deals).map((d) => (
-            <DealCard key={d.id} d={d} onReserve={() => (buyerId ? setReserveFor(d) : setLoginPrompt(true))} highlight={d.id === selected} />
+            <DealCard
+              key={d.id}
+              d={d}
+              onReserve={() => {
+                if (tracksDemand) track({ kind: "view", batchId: d.id });
+                if (buyerId) setReserveFor(d);
+                else setLoginPrompt(true);
+              }}
+              highlight={d.id === selected}
+            />
           ))}
         </div>
       )}
@@ -253,38 +291,57 @@ function ActiveOrderBar({ r, more, now, onOpen }: { r: Res; more: number; now: n
   );
 }
 
+const TINT: Record<CategoryKey, string> = {
+  bread: "bg-amber-soft",
+  pastry: "bg-amber-soft",
+  tomato: "bg-tomato-soft",
+  vegetables: "bg-leaf-soft",
+  fruit: "bg-[#fbf1c8]",
+  prepared_meal: "bg-plum-soft",
+  dairy: "bg-sky-soft",
+  meat: "bg-tomato-soft",
+  fish: "bg-sky-soft",
+  packaged: "bg-cream",
+};
+
 function DealCard({ d, onReserve, highlight }: { d: Deal; onReserve: () => void; highlight?: boolean }) {
   const n = note(d);
   return (
-    <article className={`card p-4 flex flex-col gap-3 min-w-0 transition hover:shadow-[0_8px_28px_-14px_rgba(27,42,33,.3)] ${highlight ? "ring-2 ring-leaf" : ""}`}>
-      <div className="flex gap-3">
-        <Thumb photo={d.photo} emoji={d.emoji} size={56} />
-        <div className="min-w-0 flex-1">
+    <article className={`card overflow-hidden flex sm:flex-col min-w-0 transition hover:-translate-y-0.5 hover:shadow-[0_14px_32px_-18px_rgba(27,42,33,.35)] ${highlight ? "ring-2 ring-leaf" : ""}`}>
+      <div className={`relative w-28 shrink-0 sm:w-auto sm:h-32 grid place-items-center ${TINT[d.category]}`}>
+        {d.photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={d.photo} alt="" className="absolute inset-0 size-full object-cover" />
+        ) : (
+          <span className="text-4xl sm:text-6xl drop-shadow-sm" aria-hidden>
+            {d.emoji}
+          </span>
+        )}
+        <span className="absolute top-2 left-2 sm:top-2.5 sm:left-2.5 rounded-full bg-tomato text-white text-xs font-semibold px-2 sm:px-2.5 py-0.5 sm:py-1 num shadow-sm">−{d.discountPct}%</span>
+        <span className={`absolute bottom-2 left-2 sm:bottom-auto sm:left-auto sm:top-2.5 sm:right-2.5 chip !px-2 sm:!px-2.5 shadow-sm ${urgency(d)}`}>{timeLeft(d.hoursLeft)}</span>
+      </div>
+      <div className="p-3.5 sm:p-4 flex flex-col gap-2 flex-1 min-w-0">
+        <div className="min-w-0">
           <h3 className="font-medium leading-snug line-clamp-2">{d.item}</h3>
           <div className="text-xs text-muted flex items-center gap-1 mt-0.5 min-w-0">
             <span className="truncate">{d.supplier.name.split(" · ")[0]}</span>
             {d.supplier.verified && <BadgeCheck size={13} className="text-leaf shrink-0" />}
             <span className="shrink-0 num">· {d.km.toFixed(1)} km</span>
           </div>
+          {n && <div className="text-xs text-muted mt-1 truncate">{n}</div>}
         </div>
-      </div>
-      <div className="flex items-center gap-2 text-xs">
-        <span className={`chip ${urgency(d)}`}>{timeLeft(d.hoursLeft)}</span>
-        {n && <span className="text-muted truncate">{n}</span>}
-      </div>
-      <div className="flex items-end justify-between gap-3 mt-auto">
-        <div className="min-w-0">
-          <div className="flex items-baseline gap-1.5">
-            <span className="num font-display text-2xl leading-none text-ink">{naira(d.currentPrice)}</span>
-            <span className="num text-xs text-muted line-through">{naira(d.originalPrice)}</span>
+        <div className="flex items-end justify-between gap-3 mt-auto pt-1">
+          <div className="min-w-0">
+            <div className="flex items-baseline gap-1.5">
+              <span className="num font-display text-xl sm:text-2xl leading-none text-ink">{naira(d.currentPrice)}</span>
+              <span className="num text-xs text-muted line-through hidden min-[400px]:inline sm:inline">{naira(d.originalPrice)}</span>
+            </div>
+            <div className="text-xs text-muted mt-1 num">{units(d.qtyRemaining, d.unit)} left</div>
           </div>
-          <div className="text-xs text-muted mt-1">
-            <span className="text-tomato font-medium num">{d.discountPct}% off</span> · {units(d.qtyRemaining, d.unit)} left
-          </div>
+          <button onClick={onReserve} className="btn-primary !rounded-full !px-4 sm:!px-5">
+            Reserve
+          </button>
         </div>
-        <button onClick={onReserve} className="btn-primary !rounded-full !px-5">
-          Reserve
-        </button>
       </div>
     </article>
   );

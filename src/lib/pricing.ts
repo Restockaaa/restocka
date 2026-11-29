@@ -35,7 +35,8 @@ export function computeStatus(b: Batch, now: number): BatchStatus {
   if (hoursLeft <= 0) return "expired";
   const r = CATEGORIES[b.category];
   if (b.condition === "tier2_only" && r.tier2Hours > 0) return "tier2";
-  if (r.tier2Hours > 0 && hoursLeft <= tier2CutoffHours(b)) return "tier2";
+  // "none": the seller handles leftovers themselves, so it stays on sale to people until closing.
+  if (r.tier2Hours > 0 && b.recovery !== "none" && hoursLeft <= tier2CutoffHours(b)) return "tier2";
   if (hoursLeft < 6) return "critical";
   if (hoursLeft < 12) return "closing";
   return "fresh";

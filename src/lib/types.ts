@@ -61,8 +61,17 @@ export interface Batch {
   terminal: TerminalState | null;
   tier2OfferedAt?: number;
   spoilageLogged?: SpoilageOutcome;
+  /** What happens if people don't buy it in time. Absent = "any" (farms or compost, best match). */
+  recovery?: RecoveryRoute;
   source: "web" | "whatsapp" | "photo";
 }
+
+/**
+ * Alternative recovery pathway when food can't be sold to people:
+ * any = animal-feed farms or compost, whichever matches; feed = animal-feed farms only;
+ * compost = compost / insect-protein processors only; none = keep selling to people until closing, seller handles the rest.
+ */
+export type RecoveryRoute = "any" | "feed" | "compost" | "none";
 
 export type SpoilageOutcome = "binned" | "donated" | "fed_to_animals" | "composted";
 
@@ -180,6 +189,22 @@ export interface OtpChallenge {
   sentAt: number;
 }
 
+/** A buyer-side signal: something searched for, or a deal opened. No personal data is stored. */
+export interface DemandSignal {
+  id: string;
+  kind: "search" | "view";
+  term: string; // canonical product name, e.g. "Plantain"
+  category?: CategoryKey;
+  batchId?: string;
+  supplierId?: string;
+  results?: number; // searches only: how many live deals matched at the time
+  zone: string;
+  lat: number;
+  lng: number;
+  actor: string; // buyer id, or "v:<random visitor id>" for people not signed in
+  at: number;
+}
+
 export interface DbState {
   users: User[];
   sessions: Session[];
@@ -192,6 +217,7 @@ export interface DbState {
   events: BatchEvent[];
   standingOrders: StandingOrder[];
   production: ProductionRecord[];
+  signals: DemandSignal[];
   nextEventId: number;
   log: { at: number; text: string; kind: "info" | "tier2" | "payment" | "ai" | "alert" }[];
 }

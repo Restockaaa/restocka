@@ -1,7 +1,8 @@
 import { CATEGORIES, HOLD_MINUTES, PLATFORM_FEE, checkSafety, haversineKm } from "./catalog";
 import { computeStatus, markdown, toView } from "./pricing";
+import { canonical, pruneSignals } from "./demand";
 import { buildSeed } from "./seed";
-import type { Batch, BatchEvent, Buyer, CategoryKey, Condition, DbState, EventType, Reservation, SpoilageOutcome, StandingOrder, Storage } from "./types";
+import type { Batch, BatchEvent, Buyer, CategoryKey, Condition, DbState, DemandSignal, EventType, RecoveryRoute, Reservation, SpoilageOutcome, StandingOrder, Storage } from "./types";
 
 /**
  * In-memory demo store. Mirrors the Supabase v2 schema in supabase/schema.sql so it can be
@@ -43,13 +44,26 @@ function emit(b: Batch, type: EventType, qty: number, valueNgn = 0, tier: 1 | 2 
 const code6 = () => String(Math.floor(100000 + Math.random() * 900000));
 const rid = (p: string) => `${p}-${Math.random().toString(36).slice(2, 9)}`;
 
-/** Buyers whose standing order can take this batch at Tier 2 (PRD FR-202a, §7 swill rule). */
+export const FEED_KINDS: Buyer["kind"][] = ["pig_farm", "poultry_farm", "fish_farm"];
+export const RECOVERY_ROUTES: RecoveryRoute[] = ["any", "feed", "compost", "none"];
+
+/** Does this receiver fit the seller's chosen recovery route? */
+export function routeAllows(route: RecoveryRoute | undefined, kind: Buyer["kind"]) {
+  const r = route ?? "any";
+  if (r === "none") return false;
+  if (r === "feed") return FEED_KINDS.includes(kind);
+  if (r === "compost") return kind === "compost";
+  return FEED_KINDS.includes(kind) || kind === "compost";
+}
+
+/** Buyers whose standing order can take this batch at Tier 2 (PRD FR-202a, §7 swill rule), within the seller's recovery route. */
 export function tier2Matches(b: Batch) {
   const s = db();
   const sup = s.suppliers.find((x) => x.id === b.supplierId)!;
   const t = now();
   return s.standingOrders
     .filter((o) => o.active && o.categories.includes(b.category))
+    .filter((o) => routeAllows(b.recovery, s.buyers.find((x) => x.id === o.buyerId)?.kind ?? "household"))
     .map((o) => {
       const buyer = s.buyers.find((x) => x.id === o.buyerId)!;
       const km = haversineKm(sup, buyer);
@@ -136,6 +150,7 @@ export interface BatchDraft {
   containsMeat: boolean;
   cookedAt?: number;
   photo?: string;
+  recovery?: RecoveryRoute;
   source: Batch["source"];
 }
 
@@ -150,6 +165,10 @@ export function createBatch(d: BatchDraft) {
   const safety = checkSafety({ ...d, hasPhoto: !!d.photo, now: t });
   if (safety.errors.length) throw new ActionError(safety.errors.join(" "));
   if (!(d.qty > 0)) throw new ActionError("Quantity must be more than zero.");
+  const recovery: RecoveryRoute = RECOVERY_ROUTES.includes(d.recovery as RecoveryRoute) ? (d.recovery as RecoveryRoute) : "any";
+  if (d.condition === "tier2_only" && recovery === "none") throw new ActionError("Food that's only fit for animals or compost needs a recovery route. Choose farms or compost.");
+  if (CATEGORIES[d.category].tier2Hours === 0 && recovery !== "any" && recovery !== "none")
+    throw new ActionError(`${CATEGORIES[d.category].label} can't go to animal feed or compost through ReStocka.`);
   const b: Batch = {
     id: rid("b"),
     supplierId: d.supplierId,
@@ -169,6 +188,7 @@ export function createBatch(d: BatchDraft) {
     photo: d.photo,
     emoji: CATEGORIES[d.category].emoji,
     terminal: null,
+    recovery: recovery === "any" ? undefined : recovery,
     source: d.source,
   };
   s.batches.unshift(b);
@@ -310,6 +330,52 @@ export function updateStandingOrder(id: string, patch: Partial<StandingOrder>) {
   if (!o) throw new ActionError("Standing order not found.");
   Object.assign(o, patch);
   log(`Standing order updated for ${db().buyers.find((b) => b.id === o.buyerId)?.name}.`, "tier2");
+}
+
+/**
+ * Record a buyer-side demand signal (a search or a deal opened). Duplicates from the same person
+ * within 30 minutes are ignored, and each person is capped at 60 signals an hour.
+ */
+export function trackSignal(input: { kind: DemandSignal["kind"]; text?: string; batchId?: string; results?: number; actor: string; zone: string; lat: number; lng: number }) {
+  const s = db();
+  const t = now();
+  let term: string | undefined;
+  let category: CategoryKey | undefined;
+  let batchId: string | undefined;
+  let supplierId: string | undefined;
+  if (input.kind === "view") {
+    const b = s.batches.find((x) => x.id === input.batchId);
+    if (!b) return false;
+    const c = canonical(b.item);
+    term = c?.term ?? b.item;
+    category = b.category;
+    batchId = b.id;
+    supplierId = b.supplierId;
+  } else {
+    const c = canonical(input.text ?? "");
+    if (!c) return false;
+    term = c.term;
+    category = c.category;
+  }
+  const recent = s.signals.filter((x) => x.actor === input.actor && x.at > t - 3600_000);
+  if (recent.length >= 60) return false;
+  if (recent.some((x) => x.kind === input.kind && x.term === term && x.batchId === batchId && x.at > t - 30 * 60_000)) return false;
+  s.signals.push({
+    id: rid("sig"),
+    kind: input.kind,
+    term,
+    category,
+    batchId,
+    supplierId,
+    results: input.kind === "search" ? Math.max(0, Math.min(999, Math.round(input.results ?? 0))) : undefined,
+    zone: input.zone,
+    lat: input.lat,
+    lng: input.lng,
+    actor: input.actor,
+    at: t,
+  });
+  pruneSignals(s, t);
+  return true;
 }
 
 export function advance(hours: number) {

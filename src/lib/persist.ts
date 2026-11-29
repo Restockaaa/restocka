@@ -48,20 +48,37 @@ const g = globalThis as unknown as {
   __restockaSchemaReady?: boolean;
 };
 
-/** Create the tables on first start if they don't exist yet (runs once per server, under the lock). */
+/**
+ * Apply any migration in supabase/migrations that this database hasn't had yet (once per server
+ * start, under the write lock). Applied files are recorded in restocka_migrations. Migrations are
+ * written to be safe to re-run, so a database created before this table existed is fine.
+ */
 async function ensureSchema() {
   if (g.__restockaSchemaReady) return;
+  const dir = path.join(process.cwd(), "supabase", "migrations");
+  const files = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
   const db = sql();
-  const [{ exists }] = await db`select to_regclass('public.restocka_meta') is not null as exists`;
-  if (!exists) {
-    const dir = path.join(process.cwd(), "supabase", "migrations");
-    const files = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
-    await db.begin(async (tx) => {
-      await tx`select pg_advisory_xact_lock(${LOCK_KEY})`;
-      for (const f of files) await tx.unsafe(readFileSync(path.join(dir, f), "utf8"));
-    });
-    console.log(`[db] created tables from ${files.join(", ")}`);
+  const [{ ready }] = await db`select to_regclass('public.restocka_migrations') is not null as ready`;
+  if (ready) {
+    const done = new Set((await db`select name from restocka_migrations`).map((r) => r.name as string));
+    if (files.every((f) => done.has(f))) {
+      g.__restockaSchemaReady = true;
+      return;
+    }
   }
+  await db.begin(async (tx) => {
+    await tx`select pg_advisory_xact_lock(${LOCK_KEY})`;
+    await tx`create table if not exists restocka_migrations (name text primary key, applied_at timestamptz not null default now())`;
+    await tx`alter table restocka_migrations enable row level security`;
+    const done = new Set((await tx`select name from restocka_migrations`).map((r) => r.name as string));
+    for (const f of files) {
+      if (done.has(f)) continue;
+      await tx.unsafe(readFileSync(path.join(dir, f), "utf8"));
+      await tx`insert into restocka_migrations (name) values (${f})`;
+      console.log(`[db] applied ${f}`);
+    }
+  });
+  g.__restockaVersion = null; // reload state in case columns changed
   g.__restockaSchemaReady = true;
 }
 
@@ -109,11 +126,12 @@ const TABLES: TableDef[] = [
   T("users", "id", ["id", "phone", "name", "role", "supplierId", "buyerId", "createdAt", "demo"], "users"),
   T("sessions", "tokenHash", ["tokenHash", "userId", "createdAt", "expiresAt"], "sessions"),
   T("otps", "phone", ["phone", "codeHash", "expiresAt", "attempts", "sentAt"], "otps"),
-  T("batches", "id", ["id", "supplierId", "item", "category", "qty", "qtyRemaining", "unit", "unitKg", "originalPrice", "listedAt", "deadline", "pickupStart", "storage", "condition", "containsMeat", "cookedAt", "photo", "emoji", "terminal", "tier2OfferedAt", "spoilageLogged", "source"], "batches"),
+  T("batches", "id", ["id", "supplierId", "item", "category", "qty", "qtyRemaining", "unit", "unitKg", "originalPrice", "listedAt", "deadline", "pickupStart", "storage", "condition", "containsMeat", "cookedAt", "photo", "emoji", "terminal", "tier2OfferedAt", "spoilageLogged", "recovery", "source"], "batches"),
   T("reservations", "id", ["id", "batchId", "buyerId", "qty", "unitPrice", "amount", "platformFee", "tier", "status", "createdAt", "holdExpiresAt", "paidAt", "collectedAt", "collectedQty", "pickupCode", "paymentRef", "failedAttempts"], "reservations"),
   T("batch_events", "id", ["id", "batchId", "supplierId", "category", "type", "qty", "kg", "valueNgn", "tier", "actor", "at"], "events"),
   T("standing_orders", "id", ["id", "buyerId", "categories", "maxKgPerWeek", "maxDistanceKm", "acceptsMeat", "active"], "standingOrders"),
   T("production", "id", ["id", "supplierId", "sku", "date", "produced", "surplus", "unitCost"], "production"),
+  T("demand_signals", "id", ["id", "kind", "term", "category", "batchId", "supplierId", "results", "zone", "lat", "lng", "actor", "at"], "signals"),
 ];
 
 const snake = (c: string) => c.replace(/([A-Z])/g, "_$1").toLowerCase();

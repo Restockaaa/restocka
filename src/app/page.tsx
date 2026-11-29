@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BarChart3, Loader2, MessageCircle, ShoppingBasket, Sprout } from "lucide-react";
+import { ArrowRight, BarChart3, Loader2, MessageCircle, Search, ShoppingBasket, Sparkles, Sprout } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -55,7 +55,7 @@ export default function Home() {
             <br />
             <span className="text-leaf">Stock smarter next&nbsp;week.</span>
           </h1>
-          <p className="text-lg text-muted mt-5 max-w-xl">ReStocka is waste-prevention software for food sellers, with a surplus marketplace built in. It predicts tomorrow&apos;s surplus, lets traders list by WhatsApp, and guarantees a buyer for every kilo through Tier-2 standing orders.</p>
+          <p className="text-lg text-muted mt-5 max-w-xl">ReStocka is waste-prevention software for food sellers, with a surplus marketplace built in. Every evening it tells each seller how much to make or buy tomorrow. Leftovers are listed by WhatsApp, and anything people don&apos;t buy goes to farms or compost, not the bin.</p>
           <div className="flex flex-wrap gap-3 mt-7">
             {me ? (
               <Link href={HOME_FOR[me.role]} className="btn-primary !px-5 !py-3 text-base !rounded-full">
@@ -82,8 +82,8 @@ export default function Home() {
               </span>
             </div>
             <div className="grid grid-cols-2 gap-x-6 gap-y-6 mt-5">
-              <Big label="Food diverted from waste" value={k("kg")?.display ?? "…"} sub={k("kg")?.hint} />
-              <Big label="Recovered for sellers" value={k("ngn")?.display ?? "…"} title={k("ngn")?.exact} />
+              <Big label="Food saved from the bin" value={k("kg")?.display ?? "…"} sub={k("kg")?.hint} />
+              <Big label="Money recovered" value={k("ngn")?.display ?? "…"} title={k("ngn")?.exact} />
               <Big label="CO₂e avoided" value={k("co2")?.display ?? "…"} />
               <Big label="Sell-through" value={k("sell")?.display ?? "…"} sub="Target ≥ 70%" />
             </div>
@@ -109,6 +109,29 @@ export default function Home() {
                   {demoMode ? p.cta : "Sign up"} <ArrowRight size={15} className="group-hover:translate-x-0.5 transition" />
                 </div>
               </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="font-display text-2xl">What sellers get</h2>
+        <p className="text-sm text-muted">Built on what only ReStocka sees: each seller&apos;s leftovers and what buyers nearby look for.</p>
+        <div className="grid md:grid-cols-3 gap-3 mt-4">
+          {[
+            [Sparkles, "Tomorrow's plan, on WhatsApp", "Claude reads your leftover history and local demand and sends one short message each evening, in English or Pidgin: make 41 loaves, not 60."],
+            [Search, "What buyers want", "See what people near you search for, open and buy, and what they look for but can't find. List what's missing."],
+            [Sprout, "A second life for leftovers", "Choose animal feed, compost, or handle it yourself. Recovered food is tracked apart from food sold, with pickups confirmed by the farm."],
+          ].map(([Icon, t, d]) => {
+            const I = Icon as typeof Sparkles;
+            return (
+              <div key={t as string} className="card p-5">
+                <span className="size-10 rounded-full bg-leaf-soft text-leaf grid place-items-center">
+                  <I size={19} />
+                </span>
+                <h3 className="font-medium mt-3">{t as string}</h3>
+                <p className="text-sm text-muted mt-1 leading-relaxed">{d as string}</p>
+              </div>
             );
           })}
         </div>

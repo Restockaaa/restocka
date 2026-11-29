@@ -2,11 +2,11 @@
 
 import { Camera, ChevronDown, Loader2, ShieldAlert, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CATEGORIES, CATEGORY_LIST, checkSafety } from "@/lib/catalog";
+import { CATEGORIES, CATEGORY_LIST, ROUTE_HINT, ROUTE_LABEL, checkSafety } from "@/lib/catalog";
 import { heuristicParse } from "@/lib/parse-heuristic";
 import { fileToDataUrl, prepareImage, sampleTomatoPhoto } from "@/lib/photo";
 import { markdown } from "@/lib/pricing";
-import type { Batch, CategoryKey, Condition, Storage, Supplier } from "@/lib/types";
+import type { Batch, CategoryKey, Condition, RecoveryRoute, Storage, Supplier } from "@/lib/types";
 import { useStore } from "./store-provider";
 import { naira } from "./ui";
 import { deadlineFromHour } from "./whatsapp-sim";
@@ -38,6 +38,7 @@ export function QuickList({ supplier }: { supplier: Supplier }) {
   const [condition, setCondition] = useState<Condition>("fresh");
   const [meat, setMeat] = useState(false);
   const [cookedAt, setCookedAt] = useState("");
+  const [route, setRoute] = useState<RecoveryRoute>("any");
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -67,6 +68,8 @@ export function QuickList({ supplier }: { supplier: Supplier }) {
     return d.getTime();
   }, [cookedAt, now]);
 
+  const canRecover = CATEGORIES[category].tier2Hours > 0;
+  const routeNow: RecoveryRoute = !canRecover ? "none" : condition === "tier2_only" && route === "none" ? "any" : route;
   const safety = checkSafety({ category, storage, containsMeat: meat, cookedAt: cookedTs, deadline, hasPhoto: !!photo, now });
   const preview = markdown(
     { id: "x", supplierId: supplier.id, item, category, qty: +qty || 0, qtyRemaining: +qty || 0, unit, unitKg, originalPrice: price, listedAt: now, deadline, storage, condition, containsMeat: meat, emoji: "", terminal: null, source: "web" } as Batch,
@@ -94,7 +97,7 @@ export function QuickList({ supplier }: { supplier: Supplier }) {
     const label = heuristicParse(item, 12);
     const name = item.length > 3 && !Object.keys(CATEGORIES).includes(item) ? item.charAt(0).toUpperCase() + item.slice(1) : label.item;
     const out = await act("createBatch", {
-      draft: { supplierId: supplier.id, item: name, category, qty: +qty, unit, unitKg, originalPrice: price, deadline, storage, condition, containsMeat: meat, cookedAt: cookedTs, photo, source: photo ? "photo" : "web" },
+      draft: { supplierId: supplier.id, item: name, category, qty: +qty, unit, unitKg, originalPrice: price, deadline, storage, condition, containsMeat: meat, cookedAt: cookedTs, photo, recovery: canRecover ? routeNow : undefined, source: photo ? "photo" : "web" },
     });
     setBusy(false);
     if (out.ok) {
@@ -177,6 +180,34 @@ export function QuickList({ supplier }: { supplier: Supplier }) {
           <input className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
         </div>
       </div>
+
+      <fieldset>
+        <legend className="label">If people don&apos;t buy it in time</legend>
+        {canRecover ? (
+          <>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              {(["any", "feed", "compost", "none"] as const).map((k) => {
+                const off = k === "none" && condition === "tier2_only";
+                return (
+                  <button
+                    type="button"
+                    key={k}
+                    disabled={off}
+                    onClick={() => setRoute(k)}
+                    aria-pressed={routeNow === k}
+                    className={`rounded-xl border px-2.5 py-2 text-xs text-left leading-snug transition disabled:opacity-40 ${routeNow === k ? "border-plum bg-plum-soft text-plum font-medium" : "border-line bg-white hover:bg-cream"}`}
+                  >
+                    {ROUTE_LABEL[k]}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[11px] text-muted mt-1.5">{ROUTE_HINT[routeNow]}</p>
+          </>
+        ) : (
+          <p className="text-xs text-muted rounded-xl bg-cream px-3 py-2">{CATEGORIES[category].label} can&apos;t go to animal feed or compost. It stays on sale to people until closing.</p>
+        )}
+      </fieldset>
 
       <button type="button" onClick={() => setMore((m) => !m)} className="text-xs text-muted flex items-center gap-1 hover:text-ink">
         <ChevronDown size={14} className={more ? "rotate-180" : ""} /> Inferred details ({CATEGORIES[category].label}, {unitKg} kg/{unit}, {naira(price)} full price)

@@ -1,4 +1,4 @@
-import type { CategoryKey, Storage } from "./types";
+import type { CategoryKey, RecoveryRoute, Storage } from "./types";
 
 export interface CategoryRule {
   key: CategoryKey;
@@ -92,3 +92,18 @@ export const HOLD_MINUTES = 15;
 export const MEAL_KG = 0.42; // WRAP convention: one meal ≈ 420 g of food
 
 export const naira = (n: number) => "₦" + Math.round(n).toLocaleString("en-NG");
+
+/** Alternative recovery routes the seller can choose for food people don't buy in time. */
+export const ROUTE_LABEL: Record<RecoveryRoute, string> = {
+  any: "Farms or compost",
+  feed: "Animal feed only",
+  compost: "Compost only",
+  none: "You handle leftovers",
+};
+
+export const ROUTE_HINT: Record<RecoveryRoute, string> = {
+  any: "Offered to the nearest pig, poultry or fish farm, or a compost / insect-protein processor.",
+  feed: "Only farms that feed animals. Meat is never offered to pig farms (African swine fever).",
+  compost: "Only compost and insect-protein (black soldier fly) processors.",
+  none: "Stays on sale to people until closing. You log what happened afterwards.",
+};

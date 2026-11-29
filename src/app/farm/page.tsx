@@ -8,7 +8,7 @@ import { CATEGORIES, CATEGORY_LIST, haversineKm } from "@/lib/catalog";
 import { tier2CutoffHours } from "@/lib/pricing";
 import type { CategoryKey } from "@/lib/types";
 
-const KIND: Record<string, string> = { pig_farm: "🐖 Pig farm", poultry_farm: "🐔 Poultry farm", fish_farm: "🐟 Fish farm", compost: "🪱 Compost (black soldier fly)" };
+const KIND: Record<string, string> = { pig_farm: "🐖 Pig farm", poultry_farm: "🐔 Poultry farm", fish_farm: "🐟 Fish farm", compost: "🌱 Compost (black soldier fly)" };
 
 export default function FarmPage() {
   const { snap, act, toast, me } = useStore();

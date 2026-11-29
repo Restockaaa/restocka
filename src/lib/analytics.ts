@@ -17,14 +17,32 @@ export interface Kpi {
   hint?: string;
 }
 
-export function computeKpis(events: BatchEvent[], now: number, days = 28): { kpis: Kpi[]; weekly: WeeklyRow[]; outcomes: { name: string; kg: number }[]; categories: { name: string; kg: number; emoji: string }[] } {
+/** Eaten by people (sold or donated) vs recovered another way (animal feed, compost). */
+const TO_PEOPLE = new Set(["collected", "donated"]);
+const RECOVERED = new Set(["fed_to_animals", "composted"]);
+
+export interface RecoveryBreakdown {
+  people: { kg: number; pct: number };
+  recovered: { kg: number; pct: number };
+  binned: { kg: number; pct: number };
+  routes: { key: string; label: string; kg: number; confirmedKg: number; reportedKg: number; ngn: number }[];
+}
+
+export function computeKpis(
+  events: BatchEvent[],
+  now: number,
+  days = 28,
+): { kpis: Kpi[]; weekly: WeeklyRow[]; outcomes: { name: string; kg: number }[]; categories: { name: string; kg: number; emoji: string }[]; recovery: RecoveryBreakdown } {
   const from = now - days * D;
   const ev = events.filter((e) => e.at >= from && e.at <= now);
   const sum = (f: (e: BatchEvent) => boolean, k: "kg" | "valueNgn" | "qty") => ev.filter(f).reduce((s, e) => s + e[k], 0);
 
   const kgDiverted = sum((e) => DIVERTED.has(e.type), "kg");
-  const kgTier1 = sum((e) => e.type === "collected", "kg");
-  const ngn = sum((e) => e.type === "collected" || e.type === "fed_to_animals", "valueNgn");
+  const kgPeople = sum((e) => TO_PEOPLE.has(e.type), "kg");
+  const kgRecovered = sum((e) => RECOVERED.has(e.type), "kg");
+  const ngnPeople = sum((e) => e.type === "collected", "valueNgn");
+  const ngnFarms = sum((e) => e.type === "fed_to_animals", "valueNgn");
+  const ngn = ngnPeople + ngnFarms;
   const listedQty = sum((e) => e.type === "listed", "qty");
   const soldQty = sum((e) => e.type === "collected" || e.type === "fed_to_animals", "qty");
   const binnedKg = sum((e) => e.type === "binned", "kg");
@@ -34,11 +52,13 @@ export function computeKpis(events: BatchEvent[], now: number, days = 28): { kpi
 
   const win = `last ${days} days, batch_events`;
   const kpis: Kpi[] = [
-    { key: "kg", label: "Food diverted", value: kgDiverted, display: `${fmt(kgDiverted)} kg`, formula: "Σ kg where event ∈ {collected, fed_to_animals, donated, composted}", window: win, hint: `North star: ${fmt(kgDiverted / (days / 7))} kg a week` },
-    { key: "ngn", label: "Recovered for sellers", value: ngn, display: compactNgn(ngn), exact: "₦" + fmt(ngn), formula: "Σ value_ngn where event ∈ {collected, fed_to_animals}", window: win },
-    { key: "sell", label: "Sell-through", value: listedQty ? soldQty / listedQty : 0, display: pct(listedQty ? soldQty / listedQty : 0), formula: "qty sold (Tier 1 + Tier 2) ÷ qty listed", window: win, hint: "Pilot target ≥ 70%" },
+    { key: "kg", label: "Food saved from the bin", value: kgDiverted, display: `${fmt(kgDiverted)} kg`, formula: "Σ kg where event ∈ {collected, donated, fed_to_animals, composted}", window: win, hint: `${fmt(kgPeople)} kg eaten by people · ${fmt(kgRecovered)} kg to feed & compost` },
+    { key: "ngn", label: "Money recovered", value: ngn, display: compactNgn(ngn), exact: "₦" + fmt(ngn), formula: "Σ value_ngn where event ∈ {collected, fed_to_animals}", window: win, hint: `${compactNgn(ngnPeople)} from food sold · ${compactNgn(ngnFarms)} from farms` },
+    { key: "sell", label: "Sell-through", value: listedQty ? soldQty / listedQty : 0, display: pct(listedQty ? soldQty / listedQty : 0), formula: "qty sold (to people + to farms) ÷ qty listed", window: win, hint: "Pilot target ≥ 70%" },
     { key: "co2", label: "CO₂e avoided", value: co2, display: `${fmt(co2 / 1000, 1)} t`, formula: "Σ kg diverted × category emission factor (illustrative factors, see catalog)", window: win },
-    { key: "meals", label: "Meals equivalent", value: kgTier1 / MEAL_KG, display: fmt(kgTier1 / MEAL_KG), formula: "Tier-1 kg collected ÷ 0.42 kg per meal", window: win },
+    { key: "people", label: "Eaten by people", value: kgPeople, display: `${fmt(kgPeople)} kg`, formula: "Σ kg where event ∈ {collected, donated}", window: win, hint: "Food sold or donated for people to eat" },
+    { key: "recovered", label: "Recovered as feed or compost", value: kgRecovered, display: `${fmt(kgRecovered)} kg`, formula: "Σ kg where event ∈ {fed_to_animals, composted}", window: win, hint: "Counted separately from food sold" },
+    { key: "meals", label: "Meals equivalent", value: kgPeople / MEAL_KG, display: fmt(kgPeople / MEAL_KG), formula: "kg eaten by people ÷ 0.42 kg per meal", window: win },
     { key: "binned", label: "Still binned", value: binnedKg, display: `${fmt(binnedKg)} kg`, formula: "Σ kg where event = binned", window: win, hint: "Landfill. The number we drive to zero." },
     { key: "noshow", label: "No-show rate", value: reservations ? noShows / reservations : 0, display: pct(reservations ? noShows / reservations : 0), formula: "no_show events ÷ reserved events", window: win, hint: "Pilot target < 5%" },
   ];
@@ -51,11 +71,11 @@ export function computeKpis(events: BatchEvent[], now: number, days = 28): { kpi
     const b = now - w * 7 * D;
     const wk = ev.filter((e) => e.at >= a && e.at < b);
     const k = (types: string[]) => Math.round(wk.filter((e) => types.includes(e.type)).reduce((s, e) => s + e.kg, 0));
-    weekly.push({ week: w === 0 ? "This wk" : `${w}w ago`, tier1: k(["collected"]), tier2: k(["fed_to_animals", "composted", "donated"]), binned: k(["binned"]) });
+    weekly.push({ week: w === 0 ? "This wk" : `${w}w ago`, tier1: k(["collected", "donated"]), tier2: k(["fed_to_animals", "composted"]), binned: k(["binned"]) });
   }
 
-  const outcomes = ["collected", "fed_to_animals", "composted", "donated", "binned"].map((t) => ({
-    name: t.replace(/_/g, " "),
+  const outcomes = ["collected", "donated", "fed_to_animals", "composted", "binned"].map((t) => ({
+    name: t === "collected" ? "sold to people" : t.replace(/_/g, " "),
     kg: Math.round(ev.filter((e) => e.type === t).reduce((s, e) => s + e.kg, 0)),
   }));
 
@@ -65,7 +85,23 @@ export function computeKpis(events: BatchEvent[], now: number, days = 28): { kpi
     .map(([k, kg]) => ({ name: CATEGORIES[k as keyof typeof CATEGORIES].label, emoji: CATEGORIES[k as keyof typeof CATEGORIES].emoji, kg: Math.round(kg) }))
     .sort((a, b) => b.kg - a.kg);
 
-  return { kpis, weekly, outcomes, categories };
+  // Final outcome of food that wasn't sold to people at full or marked-down price.
+  // "Confirmed" = the receiving farm or processor verified the pickup; "reported" = the seller logged it.
+  const total = kgPeople + kgRecovered + binnedKg || 1;
+  const route = (key: string, label: string) => {
+    const rows = ev.filter((e) => e.type === key);
+    const confirmedKg = rows.filter((e) => e.actor).reduce((s, e) => s + e.kg, 0);
+    const kg = rows.reduce((s, e) => s + e.kg, 0);
+    return { key, label, kg: Math.round(kg), confirmedKg: Math.round(confirmedKg), reportedKg: Math.round(kg - confirmedKg), ngn: Math.round(rows.reduce((s, e) => s + e.valueNgn, 0)) };
+  };
+  const recovery: RecoveryBreakdown = {
+    people: { kg: Math.round(kgPeople), pct: kgPeople / total },
+    recovered: { kg: Math.round(kgRecovered), pct: kgRecovered / total },
+    binned: { kg: Math.round(binnedKg), pct: binnedKg / total },
+    routes: [route("fed_to_animals", "Animal feed"), route("composted", "Compost"), route("donated", "Donated to people")],
+  };
+
+  return { kpis, weekly, outcomes, categories, recovery };
 }
 
 export interface WeeklyRow {
