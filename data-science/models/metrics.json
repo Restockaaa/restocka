@@ -1,0 +1,190 @@
+{
+  "data": "simulated pilot, 6 Lagos sellers, 15 products",
+  "test_period": "2026-10-05 to 2026-11-29",
+  "test_rows": 759,
+  "scores": {
+    "Naive (last week)": {
+      "WAPE": 1.0723,
+      "MAE kg/day (all products)": 229.982,
+      "MAE \u20a6/day at cost": 269200.0152,
+      "MAPE (days with leftovers)": 1.2353,
+      "bias (units)": -0.3083
+    },
+    "Prototype (6-week weekday mean \u00d7 trend)": {
+      "WAPE": 0.8406,
+      "MAE kg/day (all products)": 181.622,
+      "MAE \u20a6/day at cost": 212300.2105,
+      "MAPE (days with leftovers)": 0.8933,
+      "bias (units)": -0.0632
+    },
+    "Gradient boosting": {
+      "WAPE": 0.6542,
+      "MAE kg/day (all products)": 156.272,
+      "MAE \u20a6/day at cost": 182415.676,
+      "MAPE (days with leftovers)": 0.6935,
+      "bias (units)": -4.0988
+    }
+  },
+  "wape_by_group": {
+    "Bakery": {
+      "Prototype WAPE": 0.8213,
+      "Gradient boosting WAPE": 0.621,
+      "improvement": 0.2439
+    },
+    "Market stall": {
+      "Prototype WAPE": 1.0,
+      "Gradient boosting WAPE": 0.8925,
+      "improvement": 0.1075
+    },
+    "Restaurant": {
+      "Prototype WAPE": 0.8544,
+      "Gradient boosting WAPE": 0.7492,
+      "improvement": 0.1231
+    },
+    "Supermarket": {
+      "Prototype WAPE": 1.0316,
+      "Gradient boosting WAPE": 0.7896,
+      "improvement": 0.2346
+    }
+  },
+  "advice_backtest_share_0_7": {
+    "Prototype forecast": {
+      "leftover avoided": 0.4456,
+      "kg avoided per day": 96.977,
+      "sales lost (share of units sold)": 0.0289,
+      "net \u20a6 per day (6 sellers)": 4490.0197
+    },
+    "Gradient boosting": {
+      "leftover avoided": 0.3739,
+      "kg avoided per day": 71.527,
+      "sales lost (share of units sold)": 0.0108,
+      "net \u20a6 per day (6 sellers)": 17790.0126
+    }
+  },
+  "before_vs_after_golive": {
+    "share of stock left over": {
+      "before go-live": 0.1574,
+      "after (from week 5)": 0.0991,
+      "change": -0.3702
+    },
+    "kg left over per day (all 6 sellers)": {
+      "before go-live": 340.2277,
+      "after (from week 5)": 222.6498,
+      "change": -0.3456
+    },
+    "\u20a6 of stock left over per day (at cost)": {
+      "before go-live": 431674.5045,
+      "after (from week 5)": 266206.4208,
+      "change": -0.3833
+    }
+  },
+  "leftover_fate_after_golive": {
+    "sold_on_restocka": {
+      "kg": 14178.1,
+      "share": 0.4928,
+      "value_ngn": 16418301
+    },
+    "fed_to_animals": {
+      "kg": 6767.4,
+      "share": 0.2352,
+      "value_ngn": 1104123
+    },
+    "composted": {
+      "kg": 3664.0,
+      "share": 0.1274,
+      "value_ngn": 0
+    },
+    "binned": {
+      "kg": 4159.4,
+      "share": 0.1446,
+      "value_ngn": 0
+    }
+  },
+  "best_params": {
+    "loss": "absolute_error",
+    "learning_rate": 0.03,
+    "max_leaf_nodes": 15,
+    "min_samples_leaf": 20,
+    "l2_regularization": 1.0,
+    "max_iter": 400
+  },
+  "advice_curve_gbm": [
+    {
+      "share": 0.3,
+      "leftover avoided": 0.1645,
+      "kg avoided per day": 27.9462,
+      "sales lost (share of units sold)": 0.0039,
+      "net \u20a6 per day (6 sellers)": 7478.8743
+    },
+    {
+      "share": 0.4,
+      "leftover avoided": 0.2178,
+      "kg avoided per day": 40.152,
+      "sales lost (share of units sold)": 0.0055,
+      "net \u20a6 per day (6 sellers)": 10840.0795
+    },
+    {
+      "share": 0.5,
+      "leftover avoided": 0.2719,
+      "kg avoided per day": 50.207,
+      "sales lost (share of units sold)": 0.0071,
+      "net \u20a6 per day (6 sellers)": 12517.793
+    },
+    {
+      "share": 0.6,
+      "leftover avoided": 0.3244,
+      "kg avoided per day": 60.3455,
+      "sales lost (share of units sold)": 0.0088,
+      "net \u20a6 per day (6 sellers)": 14894.7096
+    },
+    {
+      "share": 0.7,
+      "leftover avoided": 0.3739,
+      "kg avoided per day": 71.527,
+      "sales lost (share of units sold)": 0.0108,
+      "net \u20a6 per day (6 sellers)": 17790.0126
+    },
+    {
+      "share": 0.8,
+      "leftover avoided": 0.422,
+      "kg avoided per day": 79.8046,
+      "sales lost (share of units sold)": 0.0132,
+      "net \u20a6 per day (6 sellers)": 18171.1009
+    },
+    {
+      "share": 0.9,
+      "leftover avoided": 0.4652,
+      "kg avoided per day": 88.3746,
+      "sales lost (share of units sold)": 0.0157,
+      "net \u20a6 per day (6 sellers)": 17874.1117
+    },
+    {
+      "share": 1.0,
+      "leftover avoided": 0.5088,
+      "kg avoided per day": 97.053,
+      "sales lost (share of units sold)": 0.0184,
+      "net \u20a6 per day (6 sellers)": 18432.6951
+    },
+    {
+      "share": 1.1,
+      "leftover avoided": 0.5481,
+      "kg avoided per day": 105.3475,
+      "sales lost (share of units sold)": 0.0216,
+      "net \u20a6 per day (6 sellers)": 17605.6414
+    },
+    {
+      "share": 1.2,
+      "leftover avoided": 0.584,
+      "kg avoided per day": 112.0695,
+      "sales lost (share of units sold)": 0.0252,
+      "net \u20a6 per day (6 sellers)": 15131.3748
+    },
+    {
+      "share": 1.3,
+      "leftover avoided": 0.6187,
+      "kg avoided per day": 119.0425,
+      "sales lost (share of units sold)": 0.0289,
+      "net \u20a6 per day (6 sellers)": 13299.5498
+    }
+  ]
+}

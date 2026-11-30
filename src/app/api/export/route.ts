@@ -1,4 +1,4 @@
-import { CATEGORIES } from "@/lib/catalog";
+import { co2AvoidedPerKg } from "@/lib/catalog";
 import { AuthError, requireUser } from "@/lib/auth";
 import { withState } from "@/lib/persist";
 import { db } from "@/lib/store";
@@ -24,7 +24,7 @@ function get(req: Request): Response {
   const diverted = new Set(["collected", "fed_to_animals", "donated", "composted"]);
   const lines = rows.map((e) => {
     const sup = s.suppliers.find((x) => x.id === e.supplierId)?.name ?? e.supplierId;
-    const co2 = diverted.has(e.type) ? (e.kg * CATEGORIES[e.category].co2ePerKg).toFixed(2) : "0";
+    const co2 = diverted.has(e.type) ? (e.kg * co2AvoidedPerKg(e.category, e.type)).toFixed(2) : "0";
     return [e.id, new Date(e.at).toISOString(), `"${sup}"`, e.category, e.type, e.tier, e.qty, e.kg.toFixed(2), e.valueNgn, co2].join(",");
   });
   return new Response([header, ...lines].join("\n"), {

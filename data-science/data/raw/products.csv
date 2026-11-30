@@ -1,0 +1,16 @@
+product_id,supplier_id,product_name,category,unit,unit_kg,list_price_ngn_dec2025,unit_cost_ngn_dec2025,contains_meat,farm_price_ngn_per_kg
+P01,sup-tunde-yaba,Agege bread (large loaf),bread,loaf,0.8,1200,650,False,250
+P02,sup-tunde-yaba,Sardine rolls,pastry,piece,0.12,700,350,True,200
+P03,sup-tunde-yaba,Meat pie,pastry,piece,0.15,800,420,True,200
+P04,sup-tunde-surulere,Agege bread (large loaf),bread,loaf,0.8,1200,650,False,250
+P05,sup-tunde-surulere,Sardine rolls,pastry,piece,0.12,700,350,True,200
+P06,sup-mama-bisi,Tomatoes (crate),tomato,crate,25.0,45000,28000,False,120
+P07,sup-mama-bisi,Tomatoes (basket),tomato,basket,5.0,9000,5600,False,120
+P08,sup-alhaji-musa,Tatashe peppers (basket),vegetables,basket,12.0,18000,11000,False,100
+P09,sup-alhaji-musa,Scotch bonnet / ata rodo (basket),vegetables,basket,6.0,15000,9500,False,100
+P10,sup-iya-basira,Jollof rice & plantain (pack),prepared_meal,pack,0.45,2500,1300,False,80
+P11,sup-iya-basira,Fried rice & chicken (pack),prepared_meal,pack,0.5,3200,1800,True,80
+P12,sup-iya-basira,Moi moi (wrap),prepared_meal,wrap,0.25,600,280,False,80
+P13,sup-freshmart,Strawberry yoghurt 500ml,dairy,tub,0.5,1800,1150,False,0
+P14,sup-freshmart,Ripe bananas (bunch),fruit,bunch,1.5,2000,1200,False,100
+P15,sup-freshmart,Sliced bread (family loaf),bread,loaf,0.7,1600,1000,False,250

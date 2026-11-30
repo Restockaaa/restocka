@@ -1,6 +1,6 @@
 import { AuthError, requireUser } from "@/lib/auth";
 import { withState } from "@/lib/persist";
-import { CATEGORIES, MEAL_KG } from "@/lib/catalog";
+import { MEAL_KG, co2AvoidedPerKg } from "@/lib/catalog";
 import { db, now } from "@/lib/store";
 
 /**
@@ -30,7 +30,7 @@ function get(req: Request): Response {
 
     const totalKg = sum(kg);
     const spent = sum((x) => (x.r.collectedQty ?? x.r.qty) * x.r.unitPrice);
-    const co2 = sum((x) => kg(x) * CATEGORIES[x.b.category].co2ePerKg);
+    const co2 = sum((x) => kg(x) * co2AvoidedPerKg(x.b.category, x.r.tier === 2 ? "fed_to_animals" : "collected"));
     const saved =
       user.role === "farm"
         ? Math.max(0, totalKg * MARKET_FEED_PRICE_PER_KG - spent)

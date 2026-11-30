@@ -1,4 +1,4 @@
-import { CATEGORIES, MEAL_KG } from "./catalog";
+import { CATEGORIES, MEAL_KG, co2AvoidedPerKg } from "./catalog";
 import { ymd } from "./seed";
 import type { BatchEvent, ProductionRecord } from "./types";
 
@@ -46,7 +46,7 @@ export function computeKpis(
   const listedQty = sum((e) => e.type === "listed", "qty");
   const soldQty = sum((e) => e.type === "collected" || e.type === "fed_to_animals", "qty");
   const binnedKg = sum((e) => e.type === "binned", "kg");
-  const co2 = ev.filter((e) => DIVERTED.has(e.type)).reduce((s, e) => s + e.kg * CATEGORIES[e.category].co2ePerKg, 0);
+  const co2 = ev.filter((e) => DIVERTED.has(e.type)).reduce((s, e) => s + e.kg * co2AvoidedPerKg(e.category, e.type), 0);
   const noShows = ev.filter((e) => e.type === "no_show").length;
   const reservations = ev.filter((e) => e.type === "reserved").length;
 
@@ -55,7 +55,7 @@ export function computeKpis(
     { key: "kg", label: "Food saved from the bin", value: kgDiverted, display: `${fmt(kgDiverted)} kg`, formula: "Σ kg where event ∈ {collected, donated, fed_to_animals, composted}", window: win, hint: `${fmt(kgPeople)} kg eaten by people · ${fmt(kgRecovered)} kg to feed & compost` },
     { key: "ngn", label: "Money recovered", value: ngn, display: compactNgn(ngn), exact: "₦" + fmt(ngn), formula: "Σ value_ngn where event ∈ {collected, fed_to_animals}", window: win, hint: `${compactNgn(ngnPeople)} from food sold · ${compactNgn(ngnFarms)} from farms` },
     { key: "sell", label: "Sell-through", value: listedQty ? soldQty / listedQty : 0, display: pct(listedQty ? soldQty / listedQty : 0), formula: "qty sold (to people + to farms) ÷ qty listed", window: win, hint: "Pilot target ≥ 70%" },
-    { key: "co2", label: "CO₂e avoided", value: co2, display: `${fmt(co2 / 1000, 1)} t`, formula: "Σ kg diverted × category emission factor (illustrative factors, see catalog)", window: win },
+    { key: "co2", label: "CO₂e avoided", value: co2, display: `${fmt(co2 / 1000, 1)} t`, formula: "Σ kg diverted × factor for its route: dumpsite emissions avoided (EPA WARM) + ½ production footprint if eaten by people (Poore & Nemecek 2018) + compost benefit", window: win },
     { key: "people", label: "Eaten by people", value: kgPeople, display: `${fmt(kgPeople)} kg`, formula: "Σ kg where event ∈ {collected, donated}", window: win, hint: "Food sold or donated for people to eat" },
     { key: "recovered", label: "Recovered as feed or compost", value: kgRecovered, display: `${fmt(kgRecovered)} kg`, formula: "Σ kg where event ∈ {fed_to_animals, composted}", window: win, hint: "Counted separately from food sold" },
     { key: "meals", label: "Meals equivalent", value: kgPeople / MEAL_KG, display: fmt(kgPeople / MEAL_KG), formula: "kg eaten by people ÷ 0.42 kg per meal", window: win },

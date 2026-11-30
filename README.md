@@ -78,6 +78,14 @@ When listing, a seller chooses what happens if people don't buy in time: farms o
 4. **Farms:** open Demo and move the clock 1h twice. Unsold bread and tomatoes are offered to Emeka; sardine rolls are blocked for the pig farm and go to compost.
 5. **Insights:** log in as Tunde. Tomorrow's plan ("make 531 Agege bread, not 605"), tap **See the WhatsApp message** and switch to Pidgin. Below it, What buyers want: puff-puff searched for 15 times nearby, nobody had it.
 
+## Impact assessment
+
+[`docs/impact-assessment.md`](docs/impact-assessment.md) estimates food kept from dumpsites, meals, ₦ recovered and CO₂e avoided, with cited emission factors, low/central/high ranges and the pilot measurement plan. The numbers are reproducible with `python data-science/impact/impact_model.py`.
+
+## Data science
+
+[`data-science/`](data-science/) holds the dataset, the notebook (cleaning, EDA, model) and the trained leftover-forecast model. On 8 held-out weeks the model is 22% more accurate than the forecast the app uses today. The data is simulated until the pilot runs. See [`data-science/README.md`](data-science/README.md).
+
 ## Architecture
 
 - **Next.js 16 (App Router) + Tailwind 4 + Recharts**, one codebase for web and API.
@@ -92,7 +100,7 @@ When listing, a seller chooses what happens if people don't buy in time: farms o
 - Sign-in uses ReStocka's own phone-code system, with users and sessions stored in Supabase. Supabase Auth's phone login needs an SMS provider (e.g. Twilio); switch to it once one is connected.
 - No SMS is sent yet; in demo mode the sign-in code is shown on screen.
 - Pickup codes are stored in plain text in the demo store. The SQL schema stores a hash.
-- CO₂e factors in `src/lib/catalog.ts` are placeholders. Replace them with a cited source before publishing impact numbers.
+- CO₂e uses cited factors (production footprint: Poore & Nemecek 2018; dumpsite emissions: US EPA WARM v16), applied by route in `co2AvoidedPerKg()` (`src/lib/catalog.ts`). They are global and US averages, not Nigerian; the method and ranges are in [`docs/impact-assessment.md`](docs/impact-assessment.md).
 - The AI advisor needs `ANTHROPIC_API_KEY` on Vercel to use Claude; without it the plan uses fixed wording. WhatsApp delivery needs a messaging provider.
 - Demand Insights shows seeded sample searches until real buyers use the pilot.
 - Seed data is synthetic. Replace prices and volumes with your field-interview numbers.

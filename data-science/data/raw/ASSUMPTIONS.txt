@@ -1,0 +1,18 @@
+- Demand = base x weekday profile x payday x holiday/festive x rain x price effect x noise (lognormal).
+- Weekday profiles differ by category (markets quiet on Sunday, meals busiest Friday, shops busiest Saturday).
+- Payday window (25th to 2nd): +8% demand; mid-month (15th-24th): -4%.
+- Festive season (15 Dec - 3 Jan): bakeries and shops +15%. January slump (4-31 Jan): -10%.
+- Public holidays: meals -40%, market stalls -30%, bakeries +10%, shops +20%. Islamic holiday dates are approximate.
+- Rain: rainy-day probability by month follows Lagos's wet season (peak June). Heavy rain (>20 mm) cuts
+  footfall 20% (25% for open markets); light rain 7%.
+- Prices: food inflation 1.2% a month. Tomato prices are seasonal (dear Mar-Jun, cheap Oct-Dec);
+  tomato demand responds with elasticity -0.5.
+- Before the pilot, sellers prepare/buy stock = their own demand estimate x (1 + buffer). Bakeries add
+  25% extra on Mondays out of habit. Buffers: bakery 12%, market 15%, meals 18%, shop 12%.
+- After go-live (3 Aug 2026), sellers gradually follow ReStocka's evening plan: over 4 weeks, buffers
+  shrink by up to 45% and the Monday habit fades. Adoption is never 100%.
+- Leftovers after go-live: a share sells on ReStocka at a discount; most of the rest goes to farms
+  (animal feed) or compost; the remainder is binned. Food with meat never goes to pig farms. Dairy has
+  no farm route. Before go-live the fate of leftovers was not recorded.
+- Log quality: ~4% of seller-days missing, ~2% re-sent (duplicate, sometimes corrected), ~0.4% typo
+  (extra zero), ~0.3% produced/left swapped, ~0.5% leftover left blank. Free-text names and units vary.

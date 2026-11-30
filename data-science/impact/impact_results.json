@@ -1,0 +1,166 @@
+{
+  "scope": "6 simulated Lagos sellers, 15 products; steady state 31 Aug - 29 Nov 2026 annualised",
+  "days_observed": 91,
+  "routes": {
+    "sold_on_restocka": {
+      "kg_per_year": 40465,
+      "confirmed_share": 0.911,
+      "seller_revenue_ngn_per_year": 46286480,
+      "co2e_t_per_year": {
+        "low": 24.4,
+        "central": 62.2,
+        "high": 100.0
+      }
+    },
+    "fed_to_animals": {
+      "kg_per_year": 19823,
+      "confirmed_share": 0.862,
+      "seller_revenue_ngn_per_year": 3223139,
+      "co2e_t_per_year": {
+        "low": 11.1,
+        "central": 11.1,
+        "high": 11.1
+      }
+    },
+    "composted": {
+      "kg_per_year": 10758,
+      "confirmed_share": 0.475,
+      "seller_revenue_ngn_per_year": 0,
+      "co2e_t_per_year": {
+        "low": 7.4,
+        "central": 7.4,
+        "high": 7.4
+      }
+    },
+    "binned": {
+      "kg_per_year": 12113,
+      "confirmed_share": 0.0,
+      "seller_revenue_ngn_per_year": 0,
+      "co2e_t_per_year": {
+        "low": 0.0,
+        "central": 0.0,
+        "high": 0.0
+      }
+    }
+  },
+  "leftovers_total_kg_per_year": 83159,
+  "diverted_kg_per_year": 71046,
+  "diverted_share": 0.854,
+  "to_people_kg_per_year": 40465,
+  "meals_per_year": 96345,
+  "seller_recovered_ngn_per_year": 49509619,
+  "buyer_savings_ngn_per_year": 37870757,
+  "farm_feed_kg_per_year": 19823,
+  "co2e_t_per_year_diversion": {
+    "low": 42.9,
+    "central": 80.7,
+    "high": 118.5
+  },
+  "prevention_with_model": {
+    "kg_per_year": 35424,
+    "factor_kgco2e_per_kg": 2.41,
+    "net_co2e_t_per_year": {
+      "low": 66.9,
+      "central": 50.8,
+      "high": 34.7
+    },
+    "net_ngn_per_year_6_sellers": 6727934,
+    "sales_lost_share": 0.0184,
+    "leftover_avoided_share": 0.5088
+  },
+  "before_after_simulated": {
+    "share of stock left over": {
+      "before go-live": 0.1574,
+      "after (from week 5)": 0.0991,
+      "change": -0.3702
+    },
+    "kg left over per day (all 6 sellers)": {
+      "before go-live": 340.2277,
+      "after (from week 5)": 222.6498,
+      "change": -0.3456
+    },
+    "\u20a6 of stock left over per day (at cost)": {
+      "before go-live": 431674.5045,
+      "after (from week 5)": 266206.4208,
+      "change": -0.3833
+    }
+  },
+  "factors": {
+    "bread": {
+      "production_source": "Wheat & Rye",
+      "production_kgco2e_per_kg": 1.57,
+      "landfill_source": "Bread",
+      "landfill_kgco2e_per_kg": 1.091,
+      "people_central": 1.876,
+      "feed": 1.091,
+      "compost": 1.257,
+      "prevention": 2.661
+    },
+    "pastry": {
+      "production_source": "Wheat & Rye",
+      "production_kgco2e_per_kg": 1.57,
+      "landfill_source": "Bread",
+      "landfill_kgco2e_per_kg": 1.091,
+      "people_central": 1.876,
+      "feed": 1.091,
+      "compost": 1.257,
+      "prevention": 2.661
+    },
+    "tomato": {
+      "production_source": "Tomatoes",
+      "production_kgco2e_per_kg": 2.09,
+      "landfill_source": "Fruits and Vegetables",
+      "landfill_kgco2e_per_kg": 0.254,
+      "people_central": 1.299,
+      "feed": 0.254,
+      "compost": 0.419,
+      "prevention": 2.344
+    },
+    "vegetables": {
+      "production_source": "Other Vegetables",
+      "production_kgco2e_per_kg": 0.53,
+      "landfill_source": "Fruits and Vegetables",
+      "landfill_kgco2e_per_kg": 0.254,
+      "people_central": 0.519,
+      "feed": 0.254,
+      "compost": 0.419,
+      "prevention": 0.784
+    },
+    "fruit": {
+      "production_source": "Bananas",
+      "production_kgco2e_per_kg": 0.86,
+      "landfill_source": "Fruits and Vegetables",
+      "landfill_kgco2e_per_kg": 0.254,
+      "people_central": 0.684,
+      "feed": 0.254,
+      "compost": 0.419,
+      "prevention": 1.114
+    },
+    "prepared_meal": {
+      "production_source": "Rice",
+      "production_kgco2e_per_kg": 4.45,
+      "landfill_source": "Food Waste (all)",
+      "landfill_kgco2e_per_kg": 0.551,
+      "people_central": 2.776,
+      "feed": 0.551,
+      "compost": 0.717,
+      "prevention": 5.001
+    },
+    "dairy": {
+      "production_source": "Milk",
+      "production_kgco2e_per_kg": 3.15,
+      "landfill_source": "Dairy Products",
+      "landfill_kgco2e_per_kg": 0.529,
+      "people_central": 2.104,
+      "feed": 0.529,
+      "compost": 0.694,
+      "prevention": 3.679
+    }
+  },
+  "per_seller_per_year": {
+    "diverted_kg": 11841,
+    "recovered_ngn": 8251603,
+    "co2e_t_central": 13.45,
+    "meals": 16058
+  }
+}

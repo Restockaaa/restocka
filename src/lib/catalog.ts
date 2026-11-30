@@ -17,22 +17,28 @@ export interface CategoryRule {
   isMeat: boolean;
   requiresCookedAt: boolean;
   maxHoursAfterCooking?: number;
-  /** kg CO2e avoided per kg diverted. Illustrative factors; cite the source table you adopt in the pilot. */
-  co2ePerKg: number;
+  /**
+   * kg CO2e to produce 1 kg (global mean, farm to retail). Poore & Nemecek (2018), Science 360:987-992,
+   * via Our World in Data "GHG emissions per kg of food product". Proxies: bread/pastry/packaged = wheat & rye,
+   * vegetables = other vegetables, fruit = bananas, prepared meals = rice, dairy = milk, meat = poultry, fish = farmed fish.
+   */
+  productionCo2ePerKg: number;
+  /** Net kg CO2e from landfilling 1 kg. US EPA WARM v16 (Dec 2023), Food Waste chapter Exhibit 1-46 (MTCO2e/short ton ÷ 907.185). */
+  landfillCo2ePerKg: number;
   photoRequired: boolean;
 }
 
 export const CATEGORIES: Record<CategoryKey, CategoryRule> = {
-  bread: { key: "bread", label: "Bread", emoji: "🍞", shelfLifeHours: 24, curve: 0.8, maxDiscount: 0.6, tier2Hours: 1.5, tier2PricePerKg: 250, requiresCold: false, useBy: false, isMeat: false, requiresCookedAt: false, co2ePerKg: 1.6, photoRequired: false },
-  pastry: { key: "pastry", label: "Pastries & snacks", emoji: "🥐", shelfLifeHours: 18, curve: 0.9, maxDiscount: 0.6, tier2Hours: 1.5, tier2PricePerKg: 200, requiresCold: false, useBy: false, isMeat: false, requiresCookedAt: false, co2ePerKg: 2.0, photoRequired: false },
-  tomato: { key: "tomato", label: "Tomatoes", emoji: "🍅", shelfLifeHours: 36, curve: 1.0, maxDiscount: 0.65, tier2Hours: 2, tier2PricePerKg: 120, requiresCold: false, useBy: false, isMeat: false, requiresCookedAt: false, co2ePerKg: 1.4, photoRequired: true },
-  vegetables: { key: "vegetables", label: "Vegetables & peppers", emoji: "🫑", shelfLifeHours: 36, curve: 1.0, maxDiscount: 0.6, tier2Hours: 2, tier2PricePerKg: 100, requiresCold: false, useBy: false, isMeat: false, requiresCookedAt: false, co2ePerKg: 1.2, photoRequired: true },
-  fruit: { key: "fruit", label: "Fruit", emoji: "🍌", shelfLifeHours: 48, curve: 1.1, maxDiscount: 0.55, tier2Hours: 2, tier2PricePerKg: 100, requiresCold: false, useBy: false, isMeat: false, requiresCookedAt: false, co2ePerKg: 1.1, photoRequired: true },
-  prepared_meal: { key: "prepared_meal", label: "Prepared meals", emoji: "🍛", shelfLifeHours: 6, curve: 0.7, maxDiscount: 0.55, tier2Hours: 0.75, tier2PricePerKg: 80, requiresCold: false, useBy: true, isMeat: false, requiresCookedAt: true, maxHoursAfterCooking: 8, co2ePerKg: 3.5, photoRequired: true },
-  dairy: { key: "dairy", label: "Dairy", emoji: "🥛", shelfLifeHours: 48, curve: 1.4, maxDiscount: 0.5, tier2Hours: 0, tier2PricePerKg: 0, requiresCold: true, useBy: true, isMeat: false, requiresCookedAt: false, co2ePerKg: 3.2, photoRequired: false },
-  meat: { key: "meat", label: "Meat & poultry", emoji: "🍗", shelfLifeHours: 72, curve: 1.6, maxDiscount: 0.45, tier2Hours: 0, tier2PricePerKg: 0, requiresCold: true, useBy: true, isMeat: true, requiresCookedAt: false, co2ePerKg: 12, photoRequired: false },
-  fish: { key: "fish", label: "Fish", emoji: "🐟", shelfLifeHours: 48, curve: 1.5, maxDiscount: 0.45, tier2Hours: 0, tier2PricePerKg: 0, requiresCold: true, useBy: true, isMeat: true, requiresCookedAt: false, co2ePerKg: 5, photoRequired: false },
-  packaged: { key: "packaged", label: "Packaged goods", emoji: "📦", shelfLifeHours: 168, curve: 1.8, maxDiscount: 0.4, tier2Hours: 0, tier2PricePerKg: 0, requiresCold: false, useBy: false, isMeat: false, requiresCookedAt: false, co2ePerKg: 2.5, photoRequired: false },
+  bread: { key: "bread", label: "Bread", emoji: "🍞", shelfLifeHours: 24, curve: 0.8, maxDiscount: 0.6, tier2Hours: 1.5, tier2PricePerKg: 250, requiresCold: false, useBy: false, isMeat: false, requiresCookedAt: false, productionCo2ePerKg: 1.57, landfillCo2ePerKg: 1.091, photoRequired: false },
+  pastry: { key: "pastry", label: "Pastries & snacks", emoji: "🥐", shelfLifeHours: 18, curve: 0.9, maxDiscount: 0.6, tier2Hours: 1.5, tier2PricePerKg: 200, requiresCold: false, useBy: false, isMeat: false, requiresCookedAt: false, productionCo2ePerKg: 1.57, landfillCo2ePerKg: 1.091, photoRequired: false },
+  tomato: { key: "tomato", label: "Tomatoes", emoji: "🍅", shelfLifeHours: 36, curve: 1.0, maxDiscount: 0.65, tier2Hours: 2, tier2PricePerKg: 120, requiresCold: false, useBy: false, isMeat: false, requiresCookedAt: false, productionCo2ePerKg: 2.09, landfillCo2ePerKg: 0.254, photoRequired: true },
+  vegetables: { key: "vegetables", label: "Vegetables & peppers", emoji: "🫑", shelfLifeHours: 36, curve: 1.0, maxDiscount: 0.6, tier2Hours: 2, tier2PricePerKg: 100, requiresCold: false, useBy: false, isMeat: false, requiresCookedAt: false, productionCo2ePerKg: 0.53, landfillCo2ePerKg: 0.254, photoRequired: true },
+  fruit: { key: "fruit", label: "Fruit", emoji: "🍌", shelfLifeHours: 48, curve: 1.1, maxDiscount: 0.55, tier2Hours: 2, tier2PricePerKg: 100, requiresCold: false, useBy: false, isMeat: false, requiresCookedAt: false, productionCo2ePerKg: 0.86, landfillCo2ePerKg: 0.254, photoRequired: true },
+  prepared_meal: { key: "prepared_meal", label: "Prepared meals", emoji: "🍛", shelfLifeHours: 6, curve: 0.7, maxDiscount: 0.55, tier2Hours: 0.75, tier2PricePerKg: 80, requiresCold: false, useBy: true, isMeat: false, requiresCookedAt: true, maxHoursAfterCooking: 8, productionCo2ePerKg: 4.45, landfillCo2ePerKg: 0.551, photoRequired: true },
+  dairy: { key: "dairy", label: "Dairy", emoji: "🥛", shelfLifeHours: 48, curve: 1.4, maxDiscount: 0.5, tier2Hours: 0, tier2PricePerKg: 0, requiresCold: true, useBy: true, isMeat: false, requiresCookedAt: false, productionCo2ePerKg: 3.15, landfillCo2ePerKg: 0.529, photoRequired: false },
+  meat: { key: "meat", label: "Meat & poultry", emoji: "🍗", shelfLifeHours: 72, curve: 1.6, maxDiscount: 0.45, tier2Hours: 0, tier2PricePerKg: 0, requiresCold: true, useBy: true, isMeat: true, requiresCookedAt: false, productionCo2ePerKg: 9.87, landfillCo2ePerKg: 0.54, photoRequired: false },
+  fish: { key: "fish", label: "Fish", emoji: "🐟", shelfLifeHours: 48, curve: 1.5, maxDiscount: 0.45, tier2Hours: 0, tier2PricePerKg: 0, requiresCold: true, useBy: true, isMeat: true, requiresCookedAt: false, productionCo2ePerKg: 13.63, landfillCo2ePerKg: 0.507, photoRequired: false },
+  packaged: { key: "packaged", label: "Packaged goods", emoji: "📦", shelfLifeHours: 168, curve: 1.8, maxDiscount: 0.4, tier2Hours: 0, tier2PricePerKg: 0, requiresCold: false, useBy: false, isMeat: false, requiresCookedAt: false, productionCo2ePerKg: 1.57, landfillCo2ePerKg: 0.551, photoRequired: false },
 };
 
 export const CATEGORY_LIST = Object.values(CATEGORIES);
@@ -107,3 +113,21 @@ export const ROUTE_HINT: Record<RecoveryRoute, string> = {
   compost: "Only compost and insect-protein (black soldier fly) processors.",
   none: "Stays on sale to people until closing. You log what happened afterwards.",
 };
+
+/** Share of the production footprint credited when people eat rescued food (it replaces food they'd have bought). 0 = low, 1 = high. */
+export const PEOPLE_DISPLACEMENT = 0.5;
+/** Net benefit of composting food waste: EPA WARM v16 Exhibit 1-43 (−0.15 MTCO2e/short ton). */
+export const COMPOST_BENEFIT_PER_KG = 0.165;
+
+/**
+ * kg CO2e avoided per kg when a leftover takes this route instead of the dumpsite. Same method as
+ * docs/impact-assessment.md: dumpsite emissions avoided, plus half the production footprint for food
+ * people eat, plus the composting benefit. Feed displacement isn't credited (conservative).
+ */
+export function co2AvoidedPerKg(category: CategoryKey, eventType: string): number {
+  const c = CATEGORIES[category];
+  if (eventType === "collected" || eventType === "donated") return c.landfillCo2ePerKg + PEOPLE_DISPLACEMENT * c.productionCo2ePerKg;
+  if (eventType === "fed_to_animals") return c.landfillCo2ePerKg;
+  if (eventType === "composted") return c.landfillCo2ePerKg + COMPOST_BENEFIT_PER_KG;
+  return 0;
+}
