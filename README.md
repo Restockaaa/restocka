@@ -52,6 +52,7 @@ Environment variables: `POSTGRES_URL` (from Supabase), `RESTOCKA_DEMO=1` (demo m
 | `/market` searches | Aisha, signed-out visitors | Feed Demand Insights (searches and deals opened) |
 | `/market` | Aisha (student buyer) | List and map views, distance sort and filters (FR-201a), pay-to-reserve with a 15-minute hold (FR-203a, simulated), pickup codes shown only to the buyer, impact counter |
 | `/farm` | Emeka (pig farm), poultry, BSF compost | Tier-2 standing orders (FR-202a), auto-offer at the cutoff, hard block on meat for pig farms (African swine fever), weekly kg caps |
+| `/finance` | Tunde, Mama Bisi (sellers) | ReStocka Score: credit-readiness band A–D, estimated chance of on-time repayment, indicative working capital, what helps and what to improve; green rating; printable lender statement (`/finance/statement`) |
 | `/insights` | Tunde, Ngozi | Tomorrow's plan (AI advisor), Demand Insights, KPIs with formula and data window (FR-301a), 7-day surplus forecast with backtest MAPE (FR-305), recovery pathway breakdown, ESG CSV export |
 
 ### Tomorrow's plan (AI advisor)
@@ -61,6 +62,10 @@ Environment variables: `POSTGRES_URL` (from Supabase), `RESTOCKA_DEMO=1` (demo m
 ### Demand Insights
 
 The market records two buyer signals in `demand_signals`: searches (with how many live deals matched) and deals opened. Only buyers and signed-out visitors count, duplicates within 30 minutes are ignored, and nothing personal is stored (a buyer id or random visitor id, the area, the product). Signals older than 28 days are deleted. `src/lib/demand.ts` maps what people type to products ("dodo" → Plantain), then shows each seller the most-wanted products near them, what was searched for but not found, their own deals opened vs orders, and what they could list. Seeded sample activity is labelled in the interface.
+
+### Finance: credit readiness and green rating
+
+`src/lib/credit.ts` computes a seller's record features from their own logs (weeks of records, days logged, sales steadiness, waste vs normal for the trade, waste trend, share of leftovers kept from the bin, buyer rating) and applies the logistic scorecard trained in [`data-science/notebooks/restocka_credit_readiness.ipynb`](data-science/notebooks/restocka_credit_readiness.ipynb) (`src/lib/credit-model.json`). The score unlocks after 14 logged days. The statement marks figures confirmed by a buyer or farm pickup code. Nothing is shared unless the seller downloads or sends it. The scorecard was trained on a simulated loan book; it shows readiness, not a credit decision.
 
 ### Alternative recovery pathway
 
@@ -84,7 +89,7 @@ When listing, a seller chooses what happens if people don't buy in time: farms o
 
 ## Data science
 
-[`data-science/`](data-science/) holds the dataset, the notebook (cleaning, EDA, model) and the trained leftover-forecast model. On 8 held-out weeks the model is 22% more accurate than the forecast the app uses today. The data is simulated until the pilot runs. See [`data-science/README.md`](data-science/README.md).
+[`data-science/`](data-science/) holds the dataset, the notebook (cleaning, EDA, model) and the trained leftover-forecast model. On 8 held-out weeks the model is 22% more accurate than the forecast the app uses today. It also holds the credit-readiness scorecard behind the Finance page: on a simulated loan book, ReStocka records rank repayment with AUC 0.81 against 0.61 for traditional lender data. The data is simulated until the pilot runs. See [`data-science/README.md`](data-science/README.md).
 
 ## Architecture
 

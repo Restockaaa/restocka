@@ -1,0 +1,36 @@
+SIMULATED CREDIT DATASET: ASSUMPTIONS (seed 7, 4,000 businesses)
+
+Who: Lagos food micro-businesses using ReStocka: bakeries 30%, market traders 35%,
+restaurants 25%, supermarkets 10%.
+
+The loan: a 13-week working-capital loan of about 2 weeks of average sales.
+Outcome `repaid_on_time` = 1 if every instalment was paid within 7 days of its due date.
+Target share of late payers: about 18% (assumed; Nigerian microfinance portfolio-at-risk
+figures vary widely by lender and year, so this is a modelling choice, not a statistic).
+
+ReStocka record features (what the app can compute from a seller's own logs):
+- weeks_of_records       4 to 52 weeks of daily logs
+- avg_weekly_sales_ngn   lognormal; median by type: bakery 2.5m, trader 1.5m,
+                         restaurant 1.2m, supermarket 6m; sigma 0.6
+- sales_cv               week-to-week variation of sales (coefficient of variation)
+- waste_rate             share of stock left over at closing; mean by type:
+                         bakery 10%, trader 15%, restaurant 12%, supermarket 6%
+- waste_trend_pts        change in waste rate over the last 8 weeks, in points
+- diverted_share         share of leftovers sold, donated, fed or composted (not binned)
+- logging_share          share of the last 28 days with a log
+- buyer_rating           average buyer rating, 1 to 5
+
+Traditional lender features (what a lender can see today without ReStocka):
+- years_trading, has_bank_account (BVN-linked), self_reported_monthly_sales_ngn
+  (true sales x a noisy factor, sd 40%, because informal sales are rarely recorded)
+
+How the outcome is generated (log-odds of repaying on time, standardised features):
+  + record length, logging consistency, buyer rating, years trading, bank account
+  - sales volatility (strongest), waste rate, a rising waste trend
+  + share of leftovers diverted from the bin
+  - an extra penalty when sales are volatile AND records are short
+  plus logistic noise. Wasted stock is lost working capital, which is why waste enters
+  the repayment model: that link is an assumption to test in the pilot, not a finding.
+
+Because the outcome is generated from these features, model scores here show that the
+pipeline works. They are not evidence that the features predict real repayment.

@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, CircleUser, FastForward, FlaskConical, HeartHandshake, RotateCcw, ShoppingBasket, Sprout, Store } from "lucide-react";
+import { BarChart3, CircleUser, FastForward, FlaskConical, HeartHandshake, Landmark, RotateCcw, ShoppingBasket, Sprout, Store } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -15,6 +15,7 @@ const NAV: Record<Role, NavItem[]> = {
   seller: [
     { href: "/sell", label: "Today", icon: Store },
     { href: "/insights", label: "Insights", icon: BarChart3 },
+    { href: "/finance", label: "Finance", icon: Landmark },
     { href: "/account", label: "Account", icon: CircleUser },
   ],
   buyer: [
@@ -38,6 +39,7 @@ const NAV: Record<Role, NavItem[]> = {
 const GUARDS: { prefix: string; roles: Role[] }[] = [
   { prefix: "/sell", roles: ["seller"] },
   { prefix: "/insights", roles: ["seller", "admin"] },
+  { prefix: "/finance", roles: ["seller", "admin"] },
   { prefix: "/farm", roles: ["farm"] },
   { prefix: "/impact", roles: ["buyer", "farm"] },
   { prefix: "/account", roles: ["seller", "buyer", "farm", "admin"] },
@@ -152,7 +154,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-cream/90 backdrop-blur-md border-b border-line/70">
+      <header className="print:hidden sticky top-0 z-40 bg-cream/90 backdrop-blur-md border-b border-line/70">
         <div className="mx-auto max-w-6xl px-4 h-14 flex items-center gap-6">
           <Link href={me ? HOME_FOR[me.role] : "/"} className="shrink-0" aria-label="ReStocka home">
             <Logo />
@@ -207,7 +209,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
       {/* Phone tab bar, per role */}
       {showTabs && (
-        <nav aria-label="Main" className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-paper/95 backdrop-blur-md border-t border-line pb-[env(safe-area-inset-bottom)]">
+        <nav aria-label="Main" className="print:hidden md:hidden fixed bottom-0 inset-x-0 z-40 bg-paper/95 backdrop-blur-md border-t border-line pb-[env(safe-area-inset-bottom)]">
           <div className="grid" style={{ gridTemplateColumns: `repeat(${nav.length}, minmax(0, 1fr))` }}>
             {nav.map((n) => {
               const on = isActive(n.href);

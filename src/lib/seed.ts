@@ -65,7 +65,7 @@ export function buildSeed(now = Date.now()): DbState {
       const trend = 1 + (d / 56) * 0.12; // surplus slowly falling as seller learns
       const noise = 0.8 + rand() * 0.4;
       const surplus = Math.max(0, Math.round(s.surplusMean * s.dowBoost[dow] * trend * noise));
-      production.push({ supplierId: s.supplierId, sku: s.sku, date: ymd(day), produced: Math.round(s.base * (0.95 + rand() * 0.1)), surplus, unitCost: s.unitCost });
+      production.push({ supplierId: s.supplierId, sku: s.sku, date: ymd(day), produced: Math.round(s.base * (0.95 + rand() * 0.1)), surplus, unitCost: s.unitCost, unitPrice: s.price });
     }
   }
 

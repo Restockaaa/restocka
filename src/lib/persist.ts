@@ -130,7 +130,7 @@ const TABLES: TableDef[] = [
   T("reservations", "id", ["id", "batchId", "buyerId", "qty", "unitPrice", "amount", "platformFee", "tier", "status", "createdAt", "holdExpiresAt", "paidAt", "collectedAt", "collectedQty", "pickupCode", "paymentRef", "failedAttempts"], "reservations"),
   T("batch_events", "id", ["id", "batchId", "supplierId", "category", "type", "qty", "kg", "valueNgn", "tier", "actor", "at"], "events"),
   T("standing_orders", "id", ["id", "buyerId", "categories", "maxKgPerWeek", "maxDistanceKm", "acceptsMeat", "active"], "standingOrders"),
-  T("production", "id", ["id", "supplierId", "sku", "date", "produced", "surplus", "unitCost"], "production"),
+  T("production", "id", ["id", "supplierId", "sku", "date", "produced", "surplus", "unitCost", "unitPrice"], "production"),
   T("demand_signals", "id", ["id", "kind", "term", "category", "batchId", "supplierId", "results", "zone", "lat", "lng", "actor", "at"], "signals"),
 ];
 

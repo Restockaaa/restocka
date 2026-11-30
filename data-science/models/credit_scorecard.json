@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "trained_on": "simulated loan book, 3,000 businesses (data-science/generate_credit_dataset.py, seed 7)",
+  "target": "probability of repaying a 13-week working-capital loan on time",
+  "features": [
+    "log_weeks",
+    "logging_share",
+    "buyer_rating",
+    "sales_cv",
+    "waste_rel",
+    "waste_trend_pts",
+    "diverted_share",
+    "log_sales",
+    "type_market_trader",
+    "type_restaurant",
+    "type_supermarket"
+  ],
+  "mean": {
+    "log_weeks": 3.147916877977142,
+    "logging_share": 0.7529560666666666,
+    "buyer_rating": 4.3975,
+    "sales_cv": 0.23926170000000002,
+    "waste_rel": 1.0054415991140553,
+    "waste_trend_pts": -1.03093,
+    "diverted_share": 0.5982952333333333,
+    "log_sales": 14.458921793678886,
+    "type_market_trader": 0.349,
+    "type_restaurant": 0.25533333333333336,
+    "type_supermarket": 0.099
+  },
+  "std": {
+    "log_weeks": 0.6577313239046874,
+    "logging_share": 0.16601205284515405,
+    "buyer_rating": 0.33641801874057425,
+    "sales_cv": 0.1182490038144508,
+    "waste_rel": 0.5202497914240917,
+    "waste_trend_pts": 2.977342209941612,
+    "diverted_share": 0.1823799766986832,
+    "log_sales": 0.7581165418341,
+    "type_market_trader": 0.4766539625346673,
+    "type_restaurant": 0.43604841729127075,
+    "type_supermarket": 0.298662016332844
+  },
+  "coef": {
+    "log_weeks": 0.5710512210353038,
+    "logging_share": 0.6268690327712567,
+    "buyer_rating": 0.3401206619340695,
+    "sales_cv": -1.0276687218595364,
+    "waste_rel": -0.5824827849614304,
+    "waste_trend_pts": -0.26372373887355716,
+    "diverted_share": 0.29125709153378904,
+    "log_sales": 0.19821239149818212,
+    "type_market_trader": -0.010290661337686703,
+    "type_restaurant": 0.03076698580858103,
+    "type_supermarket": 0.023712962988730477
+  },
+  "intercept": 2.056723932466811,
+  "clip": {
+    "log_weeks": [
+      1.3862943611198906,
+      3.9512437185814275
+    ],
+    "logging_share": [
+      0.30678500000000003,
+      0.988702
+    ],
+    "buyer_rating": [
+      3.6,
+      5.0
+    ],
+    "sales_cv": [
+      0.049194,
+      0.5845079999999998
+    ],
+    "waste_rel": [
+      0.15005005171295827,
+      2.4714585444463153
+    ],
+    "waste_trend_pts": [
+      -8.08,
+      5.640199999999995
+    ],
+    "diverted_share": [
+      0.173198,
+      0.9441189999999996
+    ],
+    "log_sales": [
+      12.860841541977868,
+      16.376490194783923
+    ]
+  },
+  "typical_waste": {
+    "bakery": 0.0977,
+    "market_trader": 0.1488,
+    "restaurant": 0.118,
+    "supermarket": 0.0573
+  },
+  "bands": [
+    {
+      "band": "A",
+      "max_late": 0.05
+    },
+    {
+      "band": "B",
+      "max_late": 0.1
+    },
+    {
+      "band": "C",
+      "max_late": 0.2
+    },
+    {
+      "band": "D",
+      "max_late": 1.0
+    }
+  ],
+  "loan_weeks_of_sales": 2,
+  "green": {
+    "weights": {
+      "waste": 0.6,
+      "diverted": 0.4
+    },
+    "cuts": {
+      "A": 0.7,
+      "B": 0.55,
+      "C": 0.4
+    }
+  },
+  "test_auc": 0.814
+}

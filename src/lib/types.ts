@@ -158,6 +158,7 @@ export interface ProductionRecord {
   produced: number;
   surplus: number;
   unitCost: number;
+  unitPrice?: number; // normal selling price per unit; used for sales value on the Finance page
 }
 
 export type Role = "seller" | "buyer" | "farm" | "admin";

@@ -1,0 +1,122 @@
+{
+  "late_rate_overall": 0.188,
+  "models": [
+    {
+      "model": "Traditional (logistic)",
+      "CV AUC (train)": "0.566 \u00b1 0.021",
+      "test AUC": 0.606,
+      "test KS": 0.174,
+      "test Brier": 0.1499
+    },
+    {
+      "model": "ReStocka records (logistic scorecard)",
+      "CV AUC (train)": "0.834 \u00b1 0.010",
+      "test AUC": 0.814,
+      "test KS": 0.493,
+      "test Brier": 0.114
+    },
+    {
+      "model": "Combined (logistic)",
+      "CV AUC (train)": "0.844 \u00b1 0.011",
+      "test AUC": 0.828,
+      "test KS": 0.504,
+      "test Brier": 0.111
+    },
+    {
+      "model": "Combined (gradient boosting)",
+      "CV AUC (train)": "0.808 \u00b1 0.021",
+      "test AUC": 0.795,
+      "test KS": 0.457,
+      "test Brier": 0.1238
+    }
+  ],
+  "approved_at_10pct_late": {
+    "Traditional (logistic)": 0.24,
+    "ReStocka records (logistic scorecard)": 0.783,
+    "Combined (logistic)": 0.815
+  },
+  "relative_inclusion_gain_records_vs_traditional": 2.2625,
+  "relative_inclusion_gain_combined_vs_traditional": 2.3958,
+  "band_late_rates": [
+    {
+      "band": "A",
+      "businesses": 275,
+      "actual_late_rate": 0.04
+    },
+    {
+      "band": "B",
+      "businesses": 202,
+      "actual_late_rate": 0.089
+    },
+    {
+      "band": "C",
+      "businesses": 207,
+      "actual_late_rate": 0.13
+    },
+    {
+      "band": "D",
+      "businesses": 316,
+      "actual_late_rate": 0.418
+    }
+  ],
+  "green_grades": [
+    {
+      "green_grade": "A",
+      "businesses": 678,
+      "late_rate": 0.1,
+      "waste_rate": 0.052,
+      "diverted": 0.745
+    },
+    {
+      "green_grade": "B",
+      "businesses": 1397,
+      "late_rate": 0.159,
+      "waste_rate": 0.091,
+      "diverted": 0.626
+    },
+    {
+      "green_grade": "C",
+      "businesses": 1144,
+      "late_rate": 0.193,
+      "waste_rate": 0.134,
+      "diverted": 0.543
+    },
+    {
+      "green_grade": "D",
+      "businesses": 781,
+      "late_rate": 0.309,
+      "waste_rate": 0.193,
+      "diverted": 0.5
+    }
+  ],
+  "fairness_by_type": [
+    {
+      "business_type": "bakery",
+      "applicants": 313,
+      "approved_traditional": 0.284,
+      "approved_restocka": 0.767,
+      "late_rate_if_approved": 0.088
+    },
+    {
+      "business_type": "market_trader",
+      "applicants": 335,
+      "approved_traditional": 0.167,
+      "approved_restocka": 0.752,
+      "late_rate_if_approved": 0.115
+    },
+    {
+      "business_type": "restaurant",
+      "applicants": 251,
+      "approved_traditional": 0.08,
+      "approved_restocka": 0.805,
+      "late_rate_if_approved": 0.134
+    },
+    {
+      "business_type": "supermarket",
+      "applicants": 101,
+      "approved_traditional": 0.743,
+      "approved_restocka": 0.881,
+      "late_rate_if_approved": 0.011
+    }
+  ]
+}
