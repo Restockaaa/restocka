@@ -16,6 +16,7 @@ create table organizations (
 create table profiles (
   id uuid primary key references auth.users(id),
   phone text unique,
+  email text unique,                 -- optional; phone is the login
   display_name text,
   no_shows int default 0,
   created_at timestamptz default now()

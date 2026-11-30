@@ -123,7 +123,7 @@ const T = (name: string, pk: string, cols: string[], key: keyof DbState): TableD
 const TABLES: TableDef[] = [
   T("suppliers", "id", ["id", "name", "owner", "type", "zone", "lat", "lng", "verified", "rating", "channel"], "suppliers"),
   T("buyers", "id", ["id", "name", "kind", "zone", "lat", "lng", "noShows"], "buyers"),
-  T("users", "id", ["id", "phone", "name", "role", "supplierId", "buyerId", "createdAt", "demo"], "users"),
+  T("users", "id", ["id", "phone", "email", "name", "role", "supplierId", "buyerId", "createdAt", "demo"], "users"),
   T("sessions", "tokenHash", ["tokenHash", "userId", "createdAt", "expiresAt"], "sessions"),
   T("otps", "phone", ["phone", "codeHash", "expiresAt", "attempts", "sentAt"], "otps"),
   T("batches", "id", ["id", "supplierId", "item", "category", "qty", "qtyRemaining", "unit", "unitKg", "originalPrice", "listedAt", "deadline", "pickupStart", "storage", "condition", "containsMeat", "cookedAt", "photo", "emoji", "terminal", "tier2OfferedAt", "spoilageLogged", "recovery", "source"], "batches"),

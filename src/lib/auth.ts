@@ -46,14 +46,31 @@ export function findUserByPhone(phone: string) {
   return db().users.find((u) => u.phone === phone);
 }
 
+/** Returns the email lower-cased, "" when left blank, or null when it isn't a valid address. */
+export function normalizeEmail(input: unknown): string | null {
+  const e = String(input ?? "").trim().toLowerCase();
+  if (!e) return "";
+  if (e.length > 254 || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(e)) return null;
+  return e;
+}
+
+/** Checks an email given at sign-up: valid and not already on another account. */
+export function checkSignupEmail(input: unknown): string | undefined {
+  const email = normalizeEmail(input);
+  if (email === null) throw new AuthError("That email doesn't look right. Check it, or leave it blank.");
+  if (email && db().users.some((u) => u.email === email)) throw new AuthError("This email is already on another account. Log in with that account's phone number instead.", 409);
+  return email || undefined;
+}
+
 // ------------------------------------------------------------------ one-time codes
 
-export function requestCode(rawPhone: string, mode: "login" | "signup") {
+export function requestCode(rawPhone: string, mode: "login" | "signup", email?: unknown) {
   const phone = normalizePhone(rawPhone);
   if (!phone) throw new AuthError("Enter a valid Nigerian phone number, e.g. 0803 123 4567.");
   const existing = findUserByPhone(phone);
   if (mode === "login" && !existing) throw new AuthError("There's no account with this number yet. Create one instead.", 404);
   if (mode === "signup" && existing) throw new AuthError("This number already has an account. Log in instead.", 409);
+  if (mode === "signup") checkSignupEmail(email); // fail before the code is sent, not after
 
   const s = db();
   const prev = s.otps.find((o) => o.phone === phone);
@@ -101,6 +118,7 @@ export interface SignupDetails {
   businessType?: SupplierType;
   farmKind?: "pig_farm" | "poultry_farm" | "fish_farm" | "compost";
   zone: string;
+  email?: string;
   categories?: CategoryKey[];
 }
 
@@ -115,10 +133,12 @@ export function createAccount(phone: string, d: SignupDetails): User {
   if (!["seller", "buyer", "farm"].includes(d.role)) throw new AuthError("Choose how you'll use ReStocka.");
   const zone = ZONES[d.zone] ? d.zone : null;
   if (!zone) throw new AuthError("Choose your area.");
+  const email = checkSignupEmail(d.email);
   const z = ZONES[zone];
   // Small offset so new accounts in the same area don't sit on one map pin.
   const jitter = () => (Math.random() - 0.5) * 0.008;
   const user: User = { id: rid("u"), phone, name, role: d.role, createdAt: realNow() };
+  if (email) user.email = email;
 
   if (d.role === "seller") {
     const business = clean(d.businessName, 50);
@@ -228,6 +248,7 @@ export function publicMe(u: User | null) {
     name: u.name,
     role: u.role,
     phone: u.phone.slice(0, 7) + "•••" + u.phone.slice(-3),
+    email: u.email ? u.email.replace(/^(.{1,2})[^@]*/, "$1•••") : undefined,
     supplierId: u.supplierId,
     buyerId: u.buyerId,
     supplier,

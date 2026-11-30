@@ -42,6 +42,7 @@ export default function SignupPage() {
   const [role, setRole] = useState<SignupRole | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [businessName, setBusinessName] = useState("");
   const [businessType, setBusinessType] = useState<SupplierType>("bakery");
   const [farmKind, setFarmKind] = useState<FarmKind>("pig_farm");
@@ -64,8 +65,9 @@ export default function SignupPage() {
     if (name.trim().length < 2) return setError("Tell us your name.");
     if (role !== "buyer" && businessName.trim().length < 2) return setError(role === "farm" ? "Add your farm's name." : "Add your business name.");
     if (!zone) return setError("Choose your area.");
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email.trim())) return setError("That email doesn't look right. Check it, or leave it blank.");
     setBusy(true);
-    const res = await fetch("/api/auth/code", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone, mode: "signup" }) });
+    const res = await fetch("/api/auth/code", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone, email, mode: "signup" }) });
     const j = await res.json();
     setBusy(false);
     if (!res.ok) return setError(j.error);
@@ -81,7 +83,7 @@ export default function SignupPage() {
     const res = await fetch("/api/auth/verify", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ phone, code: c, signup: { role, name, businessName, businessType, farmKind, zone, categories: cats } }),
+      body: JSON.stringify({ phone, code: c, signup: { role, name, email, businessName, businessType, farmKind, zone, categories: cats } }),
     });
     const j = await res.json();
     setBusy(false);
@@ -217,7 +219,27 @@ export default function SignupPage() {
               </select>
               <span className="text-xs text-muted mt-1 block">The pilot covers these Lagos areas. More are coming.</span>
             </label>
-            <PhoneField value={phone} onChange={setPhone} />
+            <div>
+              <PhoneField value={phone} onChange={setPhone} />
+              <span className="text-xs text-muted mt-1 block">You&apos;ll log in with this number. We send a code, no password needed.</span>
+            </div>
+            <label className="block">
+              <span className="label">
+                Email <span className="font-normal text-muted">(optional)</span>
+              </span>
+              <input
+                className="input !py-2.5 text-base"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={email}
+                onChange={(e) => setEmail(e.target.value.slice(0, 254))}
+                placeholder="you@example.com"
+              />
+              <span className="text-xs text-muted mt-1 block">{role === "buyer" ? "For receipts." : "For receipts and your weekly report."}</span>
+            </label>
             {error && (
               <p role="alert" className="text-sm text-tomato">
                 {error}{" "}
@@ -234,7 +256,7 @@ export default function SignupPage() {
             <button type="button" onClick={() => setStep(0)} className="w-full text-sm text-muted hover:text-ink inline-flex items-center justify-center gap-1">
               <ArrowLeft size={14} /> Back
             </button>
-            <p className="text-[11px] text-muted text-center leading-relaxed">By continuing you agree to the ReStocka terms. We only use your number to sign you in and to send pickup updates.</p>
+            <p className="text-[11px] text-muted text-center leading-relaxed">By continuing you agree to the ReStocka terms. We only use your number to sign you in and send pickup updates, and your email for receipts and reports.</p>
           </form>
         </AuthCard>
       )}

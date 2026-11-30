@@ -15,7 +15,7 @@ Optional: copy `.env.example` to `.env.local` and set `ANTHROPIC_API_KEY`. The W
 
 ## Accounts and roles
 
-Everyone signs in with a **phone number and a 6-digit code** (PRD §7: phone-verified accounts). Each role gets its own screens and its own insights:
+Everyone signs in with a **phone number and a 6-digit code** (PRD §7: phone-verified accounts). Sign-up also asks for an optional email, used for receipts and reports; it is stored lower-case and must be unique, but it isn't a way to log in. Each role gets its own screens and its own insights:
 
 | Role | Signs up with | Home | Insights |
 |---|---|---|---|

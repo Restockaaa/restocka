@@ -165,7 +165,8 @@ export type Role = "seller" | "buyer" | "farm" | "admin";
 /** A person who signs in. Sellers own a Supplier record; buyers and farms own a Buyer record. */
 export interface User {
   id: string;
-  phone: string; // E.164, e.g. +2348000000001
+  phone: string; // E.164, e.g. +2348000000001. Phone is how people log in.
+  email?: string; // lower-case; optional, collected at sign-up for receipts and reports
   name: string;
   role: Role;
   supplierId?: string;
