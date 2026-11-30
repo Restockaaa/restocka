@@ -1,0 +1,28 @@
+# Deploys main to Vercel production on every push.
+# Vercel's Hobby plan can't connect a private repo owned by an organisation, so this
+# deploys through the Vercel CLI instead. Needs the repo secret VERCEL_TOKEN.
+name: Deploy to Vercel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      VERCEL_ORG_ID: team_xuvDQbEDl7SNYnf17tLK6GYy
+      VERCEL_PROJECT_ID: prj_nTxGPUNHJzUhqPgFjUmxxhdJ37sf
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy (builds on Vercel, uses the project's environment variables)
+        run: npx --yes vercel@latest deploy --prod --yes --token="${{ secrets.VERCEL_TOKEN }}"
