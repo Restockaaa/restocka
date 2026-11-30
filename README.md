@@ -82,6 +82,7 @@ When listing, a seller chooses what happens if people don't buy in time: farms o
 3. **Buy** (second window or phone): reserve, pay, get the code. Back on **Sell**, the buyer appears under "Buyers coming to collect"; enter the code to confirm.
 4. **Farms:** open Demo and move the clock 1h twice. Unsold bread and tomatoes are offered to Emeka; sardine rolls are blocked for the pig farm and go to compost.
 5. **Insights:** log in as Tunde. Tomorrow's plan ("make 531 Agege bread, not 605"), tap **See the WhatsApp message** and switch to Pidgin. Below it, What buyers want: puff-puff searched for 15 times nearby, nobody had it.
+6. **Finance:** still as Tunde, open **Finance**. Band A credit readiness, what helps and what to improve, green rating B; tap **Lender statement** for the printable record.
 
 ## Impact assessment
 
