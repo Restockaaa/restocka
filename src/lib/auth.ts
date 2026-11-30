@@ -109,6 +109,15 @@ export function checkCode(rawPhone: string, code: string) {
   return phone;
 }
 
+/** Adds, changes or (with a blank value) removes the signed-in user's email. Phone stays the login. */
+export function setEmail(user: User, input: unknown) {
+  const email = normalizeEmail(input);
+  if (email === null) throw new AuthError("That email doesn't look right.");
+  if (email && db().users.some((u) => u.email === email && u.id !== user.id)) throw new AuthError("This email is already on another account.", 409);
+  if (email) user.email = email;
+  else delete user.email;
+}
+
 // ------------------------------------------------------------------ sign-up
 
 export interface SignupDetails {

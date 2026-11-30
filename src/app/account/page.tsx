@@ -1,8 +1,9 @@
 "use client";
 
-import { BadgeCheck, ChevronRight, Clock3, LogOut } from "lucide-react";
+import { BadgeCheck, ChevronRight, Clock3, Loader2, LogOut, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { HOME_FOR, useStore } from "@/components/store-provider";
 import { PageHeader } from "@/components/ui";
 import type { Role } from "@/lib/types";
@@ -55,14 +56,9 @@ export default function AccountPage() {
       )}
 
       <dl className="card divide-y divide-line">
-        {rows
-          .filter(([, v]) => v)
-          .map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-4 px-5 py-3 text-sm">
-              <dt className="text-muted">{k}</dt>
-              <dd className="text-right font-medium min-w-0 truncate">{v}</dd>
-            </div>
-          ))}
+        <Rows rows={rows.slice(0, 2)} />
+        <EmailRow email={me.email} />
+        <Rows rows={rows.slice(2)} />
       </dl>
 
       <div className="card divide-y divide-line">
@@ -88,6 +84,111 @@ export default function AccountPage() {
       >
         <LogOut size={16} /> Log out
       </button>
+    </div>
+  );
+}
+
+function Rows({ rows }: { rows: [string, string | undefined][] }) {
+  return rows
+    .filter(([, v]) => v)
+    .map(([k, v]) => (
+      <div key={k} className="flex justify-between gap-4 px-5 py-3 text-sm">
+        <dt className="text-muted">{k}</dt>
+        <dd className="text-right font-medium min-w-0 truncate">{v}</dd>
+      </div>
+    ));
+}
+
+/** Add, change or remove the account email. Phone stays the login; email is for receipts and reports. */
+function EmailRow({ email }: { email?: string }) {
+  const { refreshMe, toast } = useStore();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(next: string) {
+    setError(null);
+    const v = next.trim();
+    if (v && !/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(v)) return setError("That email doesn't look right.");
+    setBusy(true);
+    const res = await fetch("/api/me", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: v }) });
+    const j = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (!res.ok) return setError(j.error ?? "Couldn't save. Try again.");
+    await refreshMe();
+    setEditing(false);
+    setValue("");
+    toast(v ? "Email saved." : "Email removed.", v ? "ok" : "info");
+  }
+
+  if (!editing)
+    return (
+      <div className="flex items-center justify-between gap-4 px-5 py-3 text-sm">
+        <dt className="text-muted">Email</dt>
+        <dd className="flex items-center gap-3 min-w-0">
+          {email ? <span className="font-medium truncate">{email}</span> : <span className="text-muted">Not added</span>}
+          <button type="button" onClick={() => setEditing(true)} className="text-leaf font-medium hover:underline shrink-0">
+            {email ? "Change" : "Add"}
+          </button>
+        </dd>
+      </div>
+    );
+
+  return (
+    <div className="px-5 py-4 text-sm">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          save(value);
+        }}
+        className="space-y-2"
+      >
+        <label className="block">
+          <span className="label flex items-center gap-1.5">
+            <Mail size={14} /> {email ? "New email" : "Email"}
+          </span>
+          <input
+            className="input !py-2.5 text-base"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            autoFocus
+            value={value}
+            onChange={(e) => setValue(e.target.value.slice(0, 254))}
+            placeholder="you@example.com"
+          />
+        </label>
+        <p className="text-xs text-muted">For receipts and reports. You&apos;ll still log in with your phone number.</p>
+        {error && (
+          <p role="alert" className="text-sm text-tomato">
+            {error}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <button type="submit" className="btn-primary !rounded-full !py-2" disabled={busy || !value.trim()}>
+            {busy && <Loader2 size={14} className="animate-spin" />} Save
+          </button>
+          <button
+            type="button"
+            className="btn !rounded-full !py-2 border border-line bg-paper"
+            onClick={() => {
+              setEditing(false);
+              setValue("");
+              setError(null);
+            }}
+          >
+            Cancel
+          </button>
+          {email && (
+            <button type="button" className="ml-auto text-tomato hover:underline" disabled={busy} onClick={() => save("")}>
+              Remove email
+            </button>
+          )}
+        </div>
+      </form>
     </div>
   );
 }
