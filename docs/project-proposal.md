@@ -11,7 +11,7 @@ Those same daily records do one more job: they make informal food businesses vis
 | Live prototype | https://userestocka.vercel.app (demo mode: one-tap demo accounts on the Log in page) |
 | Code | GitHub, `Restockaaa/restocka` |
 | Track | **Track 2: Finance.** Fintech that expands access to finance and grows small businesses while rewarding resource-efficient production and responsible consumption |
-| Team | Team 383: Paul Femi-Adejobi (Team Lead), Mariam Muhammed, Chibuike Daniel Ogbodo |
+| Team | Team 383: Paul Femi-Adejobi (Product & Development), Chibuike Daniel Ogbodo (Data Science & ML), Mariam Muhammed (Product Design & Research) |
 
 ---
 
