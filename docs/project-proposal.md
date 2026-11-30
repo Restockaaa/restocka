@@ -8,7 +8,7 @@ ReStocka is waste-prevention software for Lagos food sellers, with a surplus mar
 |---|---|
 | Live prototype | https://userestocka.vercel.app (demo mode: one-tap demo accounts on the Log in page) |
 | Code | GitHub, `Restockaaa/restocka` |
-| Team | *[add names and roles]* |
+| Team | Team 383: Paul Femi-Adejobi (Team Lead), Mariam Muhammed, Chibuike Daniel Ogbodo |
 
 ---
 
