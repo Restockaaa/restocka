@@ -5,6 +5,15 @@ import { heuristicGrade, heuristicParse, type ParsedListing } from "./parse-heur
 
 const MODEL = "claude-opus-5-5";
 
+/** Last reason a Claude call fell back to the rules (status and error type only; never contains the key). */
+export let lastAiError: string | null = null;
+export function noteAiError(where: string, e: unknown) {
+  const err = e as { status?: number; error?: { error?: { type?: string; message?: string } }; message?: string };
+  const detail = err?.error?.error;
+  lastAiError = `${where}: ${err?.status ?? ""} ${detail?.type ?? ""} ${(detail?.message ?? err?.message ?? String(e)).slice(0, 180)}`.replace(/\s+/g, " ").trim();
+  console.error("[ai]", lastAiError);
+}
+
 export const aiEnabled = () => !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
 
 let _client: Anthropic | null = null;
@@ -49,7 +58,7 @@ export async function parseListing(text: string, nowHour: number): Promise<Parse
     if (res.stop_reason === "refusal" || !res.parsed_output) throw new Error("no parse");
     return { ...res.parsed_output, source: "claude" };
   } catch (e) {
-    console.error("[ai] parseListing fell back to rules:", e instanceof Error ? e.message : e);
+    noteAiError("parseListing", e);
     return { ...heuristicParse(text, nowHour), source: "rules" };
   }
 }
@@ -92,7 +101,7 @@ export async function gradePhoto(
     if (res.stop_reason === "refusal" || !res.parsed_output) return fallback();
     return { ...res.parsed_output, source: "claude" };
   } catch (e) {
-    console.error("[ai] gradePhoto fell back to rules:", e instanceof Error ? e.message : e);
+    noteAiError("gradePhoto", e);
     return fallback();
   }
 }

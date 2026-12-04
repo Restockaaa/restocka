@@ -1,4 +1,4 @@
-import { aiEnabled, parseListing } from "@/lib/ai";
+import { aiEnabled, lastAiError, parseListing } from "@/lib/ai";
 import { AuthError, requireUser } from "@/lib/auth";
 import { withState } from "@/lib/persist";
 
@@ -12,5 +12,5 @@ export async function POST(req: Request) {
   const { text, nowHour } = await req.json();
   if (!text || typeof text !== "string") return Response.json({ error: "text required" }, { status: 400 });
   const parsed = await parseListing(text.slice(0, 1000), Number(nowHour ?? new Date().getHours()));
-  return Response.json({ parsed, aiEnabled: aiEnabled() });
+  return Response.json({ parsed, aiEnabled: aiEnabled(), ...(parsed.source === "rules" && aiEnabled() ? { aiError: lastAiError } : {}) });
 }
