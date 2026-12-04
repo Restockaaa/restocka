@@ -87,7 +87,7 @@ export function QuickList({ supplier }: { supplier: Supplier }) {
     setGrading(false);
     setGrade(g);
     setCondition(g.grade);
-    if (!item && /tomato|produce/i.test(g.item + (g.source === "rules" ? " tomato" : ""))) setItem(g.source === "claude" ? g.item : "tomato");
+    if (!item && /tomato|produce/i.test(g.item + (g.source === "rules" ? " tomato" : ""))) setItem(g.source !== "rules" ? g.item : "tomato");
   }
 
   async function submit(e: React.FormEvent) {
@@ -144,7 +144,7 @@ export function QuickList({ supplier }: { supplier: Supplier }) {
               </span>
               <p className="text-xs text-muted leading-snug">{grade.notes}</p>
               {grade.safetyFlag && <p className="text-xs text-tomato">⚠ Flagged for review before it reaches buyers.</p>}
-              <p className="text-[10.5px] text-muted">{grade.source === "claude" ? "Graded by Claude vision" : "Graded by offline colour rules"}</p>
+              <p className="text-[10.5px] text-muted">{grade.source === "claude" ? "Graded by Claude vision" : grade.source === "gemini" ? "Graded by Gemini vision" : "Graded by offline colour rules"}</p>
             </div>
           ) : (
             <>

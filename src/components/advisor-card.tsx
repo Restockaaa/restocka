@@ -6,7 +6,7 @@ import type { AdvisorPlan } from "@/lib/advisor";
 
 interface Res {
   plan: AdvisorPlan;
-  source: "claude" | "rules";
+  source: "claude" | "gemini" | "rules";
   aiEnabled: boolean;
   sampleDemand: boolean;
   tomorrow: string;
@@ -68,10 +68,12 @@ export function AdvisorCard({ supplierId, compact }: { supplierId?: string; comp
             <span className="chip bg-white/10 text-white/80 font-normal">
               {thinking ? (
                 <>
-                  <Loader2 size={11} className="animate-spin" /> Claude is writing…
+                  <Loader2 size={11} className="animate-spin" /> AI is writing…
                 </>
               ) : data.source === "claude" ? (
                 "Written by Claude"
+              ) : data.source === "gemini" ? (
+                "Written by Gemini"
               ) : data.aiEnabled ? (
                 "Smart rules"
               ) : (

@@ -2,7 +2,9 @@ import { createHash } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { tryAi, type AiSource } from "./ai";
 import { forecastSku } from "./analytics";
+import { geminiEnabled, geminiJson } from "./gemini";
 import { computeDemand } from "./demand";
 import type { DbState, SupplierType } from "./types";
 
@@ -166,38 +168,40 @@ You receive FACTS as JSON. Rules:
 
 let _client: Anthropic | null = null;
 const client = () => (_client ??= new Anthropic());
-const aiOn = () => !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+const aiOn = () => !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN) || geminiEnabled();
 
-const g = globalThis as unknown as { __restockaAdvice?: Map<string, { at: number; plan: AdvisorPlan }> };
+const g = globalThis as unknown as { __restockaAdvice?: Map<string, { at: number; plan: AdvisorPlan; source: "claude" | "gemini" }> };
 const cache = () => (g.__restockaAdvice ??= new Map());
 const TTL = 6 * 3600_000;
 
 /** Ask Claude to word the plan. Cached per seller and facts for 6 hours, so it costs one call per change. */
-export async function aiPlan(f: AdvisorFacts): Promise<{ plan: AdvisorPlan; source: "claude" | "rules" }> {
+export async function aiPlan(f: AdvisorFacts): Promise<{ plan: AdvisorPlan; source: AiSource }> {
   if (!aiOn()) return { plan: rulesPlan(f), source: "rules" };
   const key = createHash("sha256").update(JSON.stringify(f)).digest("hex");
   const hit = cache().get(key);
-  if (hit && Date.now() - hit.at < TTL) return { plan: hit.plan, source: "claude" };
-  try {
-    const res = await client().beta.messages.parse({
-      model: MODEL,
-      max_tokens: 3000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "low", format: betaZodOutputFormat(PlanSchema) },
-      system: SYSTEM,
-      messages: [{ role: "user", content: `FACTS:\n${JSON.stringify(f, null, 1)}` }],
-    });
-    if (res.stop_reason === "refusal" || !res.parsed_output) throw new Error("no plan");
-    const plan = { ...res.parsed_output, actions: res.parsed_output.actions.slice(0, 4) };
-    if (!plan.actions.length) throw new Error("empty plan");
-    cache().set(key, { at: Date.now(), plan });
-    if (cache().size > 200) cache().delete(cache().keys().next().value!);
-    return { plan, source: "claude" };
-  } catch (e) {
-    console.error("[ai] advisor fell back to rules:", e instanceof Error ? e.message : e);
-    return { plan: rulesPlan(f), source: "rules" };
-  }
+  if (hit && Date.now() - hit.at < TTL) return { plan: hit.plan, source: hit.source };
+  const facts = `FACTS:\n${JSON.stringify(f, null, 1)}`;
+  const usable = (p: AdvisorPlan | null) => (p && p.actions.length ? { ...p, actions: p.actions.slice(0, 4) } : null);
+  const out = await tryAi(
+    "advisor",
+    async () => {
+      const res = await client().beta.messages.parse({
+        model: MODEL,
+        max_tokens: 3000,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        output_config: { effort: "low", format: betaZodOutputFormat(PlanSchema) },
+        system: SYSTEM,
+        messages: [{ role: "user", content: facts }],
+      });
+      return res.stop_reason === "refusal" ? null : usable(res.parsed_output ?? null);
+    },
+    async () => usable(await geminiJson(PlanSchema, { system: SYSTEM, text: facts })),
+  );
+  if (!out) return { plan: rulesPlan(f), source: "rules" };
+  cache().set(key, { at: Date.now(), plan: out.value, source: out.source });
+  if (cache().size > 200) cache().delete(cache().keys().next().value!);
+  return { plan: out.value, source: out.source };
 }
 
 export const advisorAiEnabled = aiOn;

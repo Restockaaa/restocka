@@ -238,7 +238,7 @@ function DraftBubble({ m, now, onConfirm }: { m: Extract<Msg, { from: "draft" }>
         <Row k="Full price" v={`${naira(p.originalPrice)}/${p.unit}`} />
         {p.containsMeat && <div className="text-[11px] text-tomato">Contains meat → never sent to pig farms</div>}
         <div className="text-[10.5px] text-[#667781] pt-1 border-t border-[#eee]">
-          {p.source === "claude" ? "✨ Claude" : "⚙️ Offline rules"} · {p.language} · {p.notes}
+          {p.source === "claude" ? "✨ Claude" : p.source === "gemini" ? "✨ Gemini" : "⚙️ Offline rules"} · {p.language} · {p.notes}
         </div>
       </div>
       {m.done ? (

@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { geminiEnabled, geminiJson } from "./gemini";
 import { heuristicGrade, heuristicParse, type ParsedListing } from "./parse-heuristic";
 
 const MODEL = "claude-opus-5-5";
@@ -14,7 +15,34 @@ export function noteAiError(where: string, e: unknown) {
   console.error("[ai]", lastAiError);
 }
 
-export const aiEnabled = () => !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+const claudeKey = () => !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+export const aiEnabled = () => claudeKey() || geminiEnabled();
+export type AiSource = "claude" | "gemini" | "rules";
+
+/** After a billing or key error, skip Claude for 10 minutes so pages stay fast. */
+let claudeOffUntil = 0;
+
+/** Try Claude, then Gemini. Returns null if neither is set up or both fail (callers then use the rules). */
+export async function tryAi<T>(where: string, claude: () => Promise<T | null>, gemini: () => Promise<T | null>): Promise<{ value: T; source: "claude" | "gemini" } | null> {
+  if (claudeKey() && Date.now() > claudeOffUntil) {
+    try {
+      const v = await claude();
+      if (v) return { value: v, source: "claude" };
+    } catch (e) {
+      noteAiError(`${where} (Claude)`, e);
+      if (/credit balance|authentication|invalid x-api-key|\b401\b/i.test(lastAiError ?? "")) claudeOffUntil = Date.now() + 10 * 60_000;
+    }
+  }
+  if (geminiEnabled()) {
+    try {
+      const v = await gemini();
+      if (v) return { value: v, source: "gemini" };
+    } catch (e) {
+      noteAiError(`${where} (Gemini)`, e);
+    }
+  }
+  return null;
+}
 
 let _client: Anthropic | null = null;
 const client = () => (_client ??= new Anthropic());
@@ -43,24 +71,26 @@ Rules: "before 6" at a market means 6pm unless they say morning. If no deadline 
 If the seller does not state a price, estimate the usual full (not discounted) Lagos price per unit; the platform applies the markdown.
 Mark condition tier2_only only when the seller says the food is for animals/compost or is clearly spoiling.`;
 
-export async function parseListing(text: string, nowHour: number): Promise<ParsedListing & { source: "claude" | "rules" }> {
-  if (!aiEnabled()) return { ...heuristicParse(text, nowHour), source: "rules" };
-  try {
-    const res = await client().beta.messages.parse({
-      model: MODEL,
-      max_tokens: 2000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "low", format: betaZodOutputFormat(ListingSchema) },
-      system: SYSTEM,
-      messages: [{ role: "user", content: `Current local hour: ${nowHour}:00.\nSeller message:\n${text}` }],
-    });
-    if (res.stop_reason === "refusal" || !res.parsed_output) throw new Error("no parse");
-    return { ...res.parsed_output, source: "claude" };
-  } catch (e) {
-    noteAiError("parseListing", e);
-    return { ...heuristicParse(text, nowHour), source: "rules" };
-  }
+export async function parseListing(text: string, nowHour: number): Promise<ParsedListing & { source: AiSource }> {
+  const prompt = `Current local hour: ${nowHour}:00.\nSeller message:\n${text}`;
+  const out = await tryAi(
+    "parseListing",
+    async () => {
+      const res = await client().beta.messages.parse({
+        model: MODEL,
+        max_tokens: 2000,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        output_config: { effort: "low", format: betaZodOutputFormat(ListingSchema) },
+        system: SYSTEM,
+        messages: [{ role: "user", content: prompt }],
+      });
+      if (res.stop_reason === "refusal" || !res.parsed_output) throw new Error("no parse");
+      return res.parsed_output;
+    },
+    () => geminiJson(ListingSchema, { system: SYSTEM, text: prompt }),
+  );
+  return out ? { ...out.value, source: out.source } : { ...heuristicParse(text, nowHour), source: "rules" };
 }
 
 const GradeSchema = z.object({
@@ -71,37 +101,38 @@ const GradeSchema = z.object({
   safetyFlag: z.boolean().describe("True if mould, rot, pests, or anything unsafe for people is visible"),
 });
 
-export type Grade = z.infer<typeof GradeSchema> & { source: "claude" | "rules" };
+export type Grade = z.infer<typeof GradeSchema> & { source: AiSource };
 
 export async function gradePhoto(
   dataUrl: string,
   features: { brownRatio: number; darkRatio: number; saturation: number; brightness: number },
 ): Promise<Grade> {
   const fallback = (): Grade => ({ item: "Produce", safetyFlag: false, ...heuristicGrade(features), source: "rules" });
-  if (!aiEnabled()) return fallback();
   const m = dataUrl.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/);
   if (!m) return fallback();
-  try {
-    const res = await client().beta.messages.parse({
-      model: MODEL,
-      max_tokens: 2000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "low", format: betaZodOutputFormat(GradeSchema) },
-      messages: [
-        {
-          role: "user",
-          content: [
-            { type: "image", source: { type: "base64", media_type: m[1] as "image/jpeg", data: m[2] } },
-            { type: "text", text: "Grade the freshness of this food for a surplus-food marketplace in Lagos." },
-          ],
-        },
-      ],
-    });
-    if (res.stop_reason === "refusal" || !res.parsed_output) return fallback();
-    return { ...res.parsed_output, source: "claude" };
-  } catch (e) {
-    noteAiError("gradePhoto", e);
-    return fallback();
-  }
+  const ask = "Grade the freshness of this food for a surplus-food marketplace in Lagos.";
+  const out = await tryAi(
+    "gradePhoto",
+    async () => {
+      const res = await client().beta.messages.parse({
+        model: MODEL,
+        max_tokens: 2000,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        output_config: { effort: "low", format: betaZodOutputFormat(GradeSchema) },
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "image", source: { type: "base64", media_type: m[1] as "image/jpeg", data: m[2] } },
+              { type: "text", text: ask },
+            ],
+          },
+        ],
+      });
+      return res.stop_reason === "refusal" ? null : (res.parsed_output ?? null);
+    },
+    () => geminiJson(GradeSchema, { text: ask, image: { mimeType: m[1], data: m[2] } }),
+  );
+  return out ? { ...out.value, source: out.source } : fallback();
 }

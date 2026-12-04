@@ -11,7 +11,7 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-Optional: copy `.env.example` to `.env.local` and set `ANTHROPIC_API_KEY`. The WhatsApp listing parser and photo freshness grader then use Claude. Without a key they fall back to offline rules, so the demo still works with no network access.
+Optional: copy `.env.example` to `.env.local` and set `ANTHROPIC_API_KEY`. The WhatsApp listing parser and photo freshness grader then use Claude. Set `GEMINI_API_KEY` as well (or instead) and Gemini takes over whenever Claude is unavailable, for example with no API credit. Without either key they fall back to offline rules, so the demo still works with no network access.
 
 ## Accounts and roles
 
@@ -42,7 +42,7 @@ Everyone signs in with a **phone number and a 6-digit code** (PRD §7: phone-ver
 2. Locally: `vercel env pull .env.local`, then `npm run db:migrate` (creates the tables).
 3. `vercel deploy --prod`. On first request the app seeds the demo data into the empty database.
 
-Environment variables: `POSTGRES_URL` (from Supabase), `RESTOCKA_DEMO=1` (demo mode on the live link), `RESTOCKA_AUTH_SECRET` (random; already set), and optionally `ANTHROPIC_API_KEY`.
+Environment variables: `POSTGRES_URL` (from Supabase), `RESTOCKA_DEMO=1` (demo mode on the live link), `RESTOCKA_AUTH_SECRET` (random; already set), and optionally `ANTHROPIC_API_KEY` and `GEMINI_API_KEY`.
 
 ## What's in the demo
 
@@ -107,6 +107,6 @@ When listing, a seller chooses what happens if people don't buy in time: farms o
 - No SMS is sent yet; in demo mode the sign-in code is shown on screen.
 - Pickup codes are stored in plain text in the demo store. The SQL schema stores a hash.
 - CO₂e uses cited factors (production footprint: Poore & Nemecek 2018; dumpsite emissions: US EPA WARM v16), applied by route in `co2AvoidedPerKg()` (`src/lib/catalog.ts`). They are global and US averages, not Nigerian; the method and ranges are in [`docs/impact-assessment.md`](docs/impact-assessment.md).
-- The AI advisor needs `ANTHROPIC_API_KEY` on Vercel to use Claude; without it the plan uses fixed wording. WhatsApp delivery needs a messaging provider.
+- AI features try Claude (`ANTHROPIC_API_KEY`), then Gemini (`GEMINI_API_KEY`), then fixed rules. Each screen says which one wrote the result. WhatsApp delivery needs a messaging provider.
 - Demand Insights shows seeded sample searches until real buyers use the pilot.
 - Seed data is synthetic. Replace prices and volumes with your field-interview numbers.
